@@ -22,8 +22,8 @@ end
 
 -- ===== تنظیمات =====
 local IDS = {
-	Idle  = "rbxassetid://128326051752264",
-	Walk  = "rbxassetid://111472790147506",
+	Idle  = "rbxassetid://70949671345289",
+	Walk  = "rbxassetid://127994989238755",
 	Jump  = "rbxassetid://97170520",
 	Punch = "rbxassetid://134954848507647",
 }
