@@ -1,0 +1,257 @@
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local player = Players.LocalPlayer
+local pg = player:WaitForChild("PlayerGui")
+
+local DANCES = {
+    {Name = "FF Pushup",  ID = "rbxassetid://76988349893259",  Speed = 1.1},
+    {Name = "FF LOL",  ID = "rbxassetid://98316145061745",  Speed = 1},
+    {Name = "FF Devil Move",  ID = "rbxassetid://105528723586688", Speed = 1},
+    {Name = "FF Walker",  ID = "rbxassetid://121448822763616", Speed = 1},
+    {Name = "FF Throne",  ID = "rbxassetid://78710299150565",  Speed = 1},
+    {Name = "Prince Of Egypt",  ID = "rbxassetid://136103191346332", Speed = 1},
+    {Name = "One Hand Pushup",  ID = "rbxassetid://101279394224233", Speed = 1},
+    {Name = "FF X Woody",  ID = "rbxassetid://120992827008477", Speed = 1.1},
+    {Name = "Assumptions",  ID = "rbxassetid://113285790404555", Speed = 1.2},
+    {Name = "Rat Dance", ID = "rbxassetid://119386711855761", Speed = 1.5},
+    {Name = "Gangam Style", ID = "rbxassetid://75127616537132",  Speed = 1},
+}
+
+local BG      = Color3.fromRGB(25, 25, 35)
+local HEADER  = Color3.fromRGB(138, 43, 226)
+local BTN     = Color3.fromRGB(50, 50, 65)
+local BTN_ON  = Color3.fromRGB(138, 43, 226)
+local TXT     = Color3.fromRGB(230, 230, 240)
+local CLOSE   = Color3.fromRGB(220, 60, 60)
+local ERR     = Color3.fromRGB(200, 50, 50)
+
+local old = pg:FindFirstChild("DanceGUI")
+if old then old:Destroy() end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "DanceGUI"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.DisplayOrder = 999
+gui.Parent = pg
+
+local panel = Instance.new("Frame")
+panel.Size = UDim2.new(0, 260, 0, 420)
+panel.Position = UDim2.new(0.5, -130, 0.5, -210)
+panel.BackgroundColor3 = BG
+panel.BorderSizePixel = 0
+panel.Visible = true
+panel.ClipsDescendants = true
+panel.Parent = gui
+
+local pc = Instance.new("UICorner")
+pc.CornerRadius = UDim.new(0, 12)
+pc.Parent = panel
+
+local header = Instance.new("TextButton")
+header.Size = UDim2.new(1, 0, 0, 42)
+header.BackgroundColor3 = HEADER
+header.Text = "  R15 Epic Dances"
+header.TextColor3 = Color3.new(1, 1, 1)
+header.TextSize = 18
+header.Font = Enum.Font.GothamBold
+header.TextXAlignment = Enum.TextXAlignment.Left
+header.BorderSizePixel = 0
+header.AutoButtonColor = false
+header.Parent = panel
+
+local hc = Instance.new("UICorner")
+hc.CornerRadius = UDim.new(0, 12)
+hc.Parent = header
+
+local hf = Instance.new("Frame")
+hf.Size = UDim2.new(1, 0, 0, 12)
+hf.Position = UDim2.new(0, 0, 1, -12)
+hf.BackgroundColor3 = HEADER
+hf.BorderSizePixel = 0
+hf.Parent = header
+
+local closeB = Instance.new("TextButton")
+closeB.Size = UDim2.new(0, 28, 0, 28)
+closeB.Position = UDim2.new(1, -34, 0.5, -14)
+closeB.BackgroundColor3 = CLOSE
+closeB.Text = "X"
+closeB.TextSize = 16
+closeB.TextColor3 = Color3.new(1, 1, 1)
+closeB.Font = Enum.Font.GothamBold
+closeB.BorderSizePixel = 0
+closeB.AutoButtonColor = false
+closeB.Parent = header
+
+local cc = Instance.new("UICorner")
+cc.CornerRadius = UDim.new(1, 0)
+cc.Parent = closeB
+
+local list = Instance.new("ScrollingFrame")
+list.Size = UDim2.new(1, -16, 1, -56)
+list.Position = UDim2.new(0, 8, 0, 50)
+list.BackgroundTransparency = 1
+list.BorderSizePixel = 0
+list.CanvasSize = UDim2.new(0, 0, 0, 0)
+list.ScrollBarThickness = 5
+list.ScrollBarImageColor3 = HEADER
+list.Parent = panel
+
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0, 7)
+layout.Parent = list
+
+layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    list.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 10)
+end)
+
+local currentTrack = nil
+local currentBtn = nil
+local movementConn = nil
+
+local function resetButton()
+    if currentBtn then
+        currentBtn.BackgroundColor3 = BTN
+        currentBtn = nil
+    end
+end
+
+local function stopAll()
+    if movementConn then
+        movementConn:Disconnect()
+        movementConn = nil
+    end
+    if currentTrack and currentTrack.IsPlaying then
+        pcall(function() currentTrack:Stop() end)
+    end
+    currentTrack = nil
+    resetButton()
+end
+
+local function watchMovement(track)
+    local char = player.Character
+    if not char then return end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if not hum then return end
+
+    movementConn = hum:GetPropertyChangedSignal("MoveDirection"):Connect(function()
+        if currentTrack ~= track then
+            if movementConn then
+                movementConn:Disconnect()
+                movementConn = nil
+            end
+            return
+        end
+        if hum.MoveDirection.Magnitude > 0 then
+            stopAll()
+        end
+    end)
+end
+
+local function playDance(id, speed, btn)
+    local char = player.Character
+    if not char then return end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if not hum then return end
+    if hum.RigType ~= Enum.HumanoidRigType.R15 then return end
+    local animator = hum:FindFirstChildOfClass("Animator")
+    if not animator then
+        animator = Instance.new("Animator")
+        animator.Parent = hum
+    end
+    if currentBtn == btn and currentTrack and currentTrack.IsPlaying then
+        stopAll()
+        return
+    end
+    stopAll()
+    local anim = Instance.new("Animation")
+    anim.AnimationId = id
+    local track = animator:LoadAnimation(anim)
+    track.Looped = true
+    track.Priority = Enum.AnimationPriority.Action
+    track:Play(0.1)
+    track:AdjustSpeed(speed)
+    currentTrack = track
+    currentBtn = btn
+    btn.BackgroundColor3 = BTN_ON
+    watchMovement(track)
+end
+
+for i, data in ipairs(DANCES) do
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1, 0, 0, 42)
+    b.BackgroundColor3 = BTN
+    b.Text = data.Name
+    b.TextColor3 = TXT
+    b.TextSize = 15
+    b.Font = Enum.Font.GothamMedium
+    b.BorderSizePixel = 0
+    b.AutoButtonColor = false
+    b.LayoutOrder = i
+    b.Parent = list
+
+    local bc = Instance.new("UICorner")
+    bc.CornerRadius = UDim.new(0, 8)
+    bc.Parent = b
+
+    b.MouseEnter:Connect(function()
+        if currentBtn ~= b then
+            b.BackgroundColor3 = Color3.fromRGB(65, 65, 85)
+        end
+    end)
+    b.MouseLeave:Connect(function()
+        if currentBtn ~= b then
+            b.BackgroundColor3 = BTN
+        end
+    end)
+
+    b.MouseButton1Click:Connect(function()
+        local char = player.Character
+        if not char then return end
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if not hum or hum.RigType ~= Enum.HumanoidRigType.R15 then
+            b.BackgroundColor3 = ERR
+            task.wait(0.3)
+            if currentBtn ~= b then
+                b.BackgroundColor3 = BTN
+            end
+            return
+        end
+        playDance(data.ID, data.Speed, b)
+    end)
+end
+
+local dragging = false
+local dragStart, startPos
+
+header.MouseButton1Down:Connect(function()
+    dragging = true
+    dragStart = UIS:GetMouseLocation()
+    startPos = panel.Position
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = UIS:GetMouseLocation() - dragStart
+        panel.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+
+closeB.MouseButton1Click:Connect(function()
+    panel.Visible = false
+end)
+
+player.CharacterAdded:Connect(function()
+    stopAll()
+    for _, c in ipairs(list:GetChildren()) do
+        if c:IsA("TextButton") then
+            c.BackgroundColor3 = BTN
+        end
+    end
+end)
