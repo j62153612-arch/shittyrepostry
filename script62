@@ -1,0 +1,629 @@
+-- ============================================================
+-- R15 Animation Panel PRO v3 - Fixed Animation Cleanup
+-- ============================================================
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local ANIM_IDS = {
+    idle  = "rbxassetid://94418987590225",
+    walk  = "rbxassetid://112262361794986",
+    run   = "rbxassetid://110912029838914",
+    jump  = "rbxassetid://70769003518234",
+    fall  = "rbxassetid://121487470881993",
+    climb = "rbxassetid://127709985221077",
+    swim  = "rbxassetid://80243731911055",
+}
+
+local WALK_SPEED_THRESHOLD = 6
+local RUN_SPEED_THRESHOLD = 12
+
+local isEnabled = false
+local currentState = "idle"
+local loadedTracks = {}
+local connections = {}
+local humanoidRef = nil
+local animatorRef = nil
+local characterRef = nil
+local originalAnimateClone = nil -- نسخه پشتیبان از Animate اصلی
+
+-- ============================================================
+-- حذف پنل قبلی
+-- ============================================================
+local oldGui = playerGui:FindFirstChild("R15AnimPanel")
+if oldGui then oldGui:Destroy() end
+
+-- ============================================================
+-- ساخت UI (همان UI نسخه قبل)
+-- ============================================================
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "R15AnimPanel"
+screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.IgnoreGuiInset = true
+screenGui.Parent = playerGui
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.Size = UDim2.new(0, 300, 0, 200)
+mainFrame.Position = UDim2.new(0.5, -150, 0.5, -100)
+mainFrame.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
+mainFrame.BorderSizePixel = 0
+mainFrame.Active = true
+mainFrame.ClipsDescendants = true
+mainFrame.Parent = screenGui
+
+local mainGradient = Instance.new("UIGradient")
+mainGradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(28, 28, 38)),
+    ColorSequenceKeypoint.new(0.5, Color3.fromRGB(20, 20, 28)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(14, 14, 20)),
+})
+mainGradient.Rotation = 135
+mainGradient.Parent = mainFrame
+
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, 12)
+mainCorner.Parent = mainFrame
+
+local mainStroke = Instance.new("UIStroke")
+mainStroke.Color = Color3.fromRGB(80, 120, 220)
+mainStroke.Thickness = 1.5
+mainStroke.Transparency = 0.4
+mainStroke.Parent = mainFrame
+
+local titleBar = Instance.new("Frame")
+titleBar.Name = "TitleBar"
+titleBar.Size = UDim2.new(1, 0, 0, 40)
+titleBar.BackgroundColor3 = Color3.fromRGB(32, 32, 44)
+titleBar.BorderSizePixel = 0
+titleBar.Parent = mainFrame
+
+local titleGradient = Instance.new("UIGradient")
+titleGradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 40, 58)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(28, 28, 40)),
+})
+titleGradient.Parent = titleBar
+
+local function makeDot(pos, color)
+    local dot = Instance.new("Frame")
+    dot.Size = UDim2.new(0, 10, 0, 10)
+    dot.Position = pos
+    dot.BackgroundColor3 = color
+    dot.BorderSizePixel = 0
+    dot.Parent = titleBar
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(1, 0)
+    c.Parent = dot
+end
+makeDot(UDim2.new(0, 12, 0.5, -5), Color3.fromRGB(255, 90, 90))
+makeDot(UDim2.new(0, 28, 0.5, -5), Color3.fromRGB(255, 200, 80))
+makeDot(UDim2.new(0, 44, 0.5, -5), Color3.fromRGB(100, 220, 120))
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1, -120, 1, 0)
+titleLabel.Position = UDim2.new(0, 66, 0, 0)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "C00L CyberPsycho"
+titleLabel.TextColor3 = Color3.fromRGB(230, 230, 240)
+titleLabel.TextSize = 14
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.Parent = titleBar
+
+local statusDot = Instance.new("Frame")
+statusDot.Size = UDim2.new(0, 8, 0, 8)
+statusDot.Position = UDim2.new(1, -70, 0.5, -4)
+statusDot.BackgroundColor3 = Color3.fromRGB(120, 120, 130)
+statusDot.BorderSizePixel = 0
+statusDot.Parent = titleBar
+local statusDotCorner = Instance.new("UICorner")
+statusDotCorner.CornerRadius = UDim.new(1, 0)
+statusDotCorner.Parent = statusDot
+
+local closeButton = Instance.new("TextButton")
+closeButton.Name = "CloseButton"
+closeButton.Size = UDim2.new(0, 28, 0, 28)
+closeButton.Position = UDim2.new(1, -34, 0.5, -14)
+closeButton.BackgroundColor3 = Color3.fromRGB(200, 60, 60)
+closeButton.BackgroundTransparency = 0.15
+closeButton.Text = "×"
+closeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeButton.TextSize = 18
+closeButton.Font = Enum.Font.GothamBold
+closeButton.BorderSizePixel = 0
+closeButton.AutoButtonColor = false
+closeButton.Parent = titleBar
+
+local closeCorner = Instance.new("UICorner")
+closeCorner.CornerRadius = UDim.new(0, 7)
+closeCorner.Parent = closeButton
+
+local statePanel = Instance.new("Frame")
+statePanel.Size = UDim2.new(1, -32, 0, 54)
+statePanel.Position = UDim2.new(0, 16, 0, 52)
+statePanel.BackgroundColor3 = Color3.fromRGB(26, 26, 36)
+statePanel.BorderSizePixel = 0
+statePanel.Parent = mainFrame
+
+local statePanelCorner = Instance.new("UICorner")
+statePanelCorner.CornerRadius = UDim.new(0, 8)
+statePanelCorner.Parent = statePanel
+
+local statePanelStroke = Instance.new("UIStroke")
+statePanelStroke.Color = Color3.fromRGB(60, 90, 180)
+statePanelStroke.Thickness = 1
+statePanelStroke.Transparency = 0.6
+statePanelStroke.Parent = statePanel
+
+local stateLabelSmall = Instance.new("TextLabel")
+stateLabelSmall.Size = UDim2.new(1, -16, 0, 18)
+stateLabelSmall.Position = UDim2.new(0, 12, 0, 6)
+stateLabelSmall.BackgroundTransparency = 1
+stateLabelSmall.Text = "CURRENT STATE"
+stateLabelSmall.TextColor3 = Color3.fromRGB(140, 140, 160)
+stateLabelSmall.TextSize = 10
+stateLabelSmall.Font = Enum.Font.GothamMedium
+stateLabelSmall.TextXAlignment = Enum.TextXAlignment.Left
+stateLabelSmall.Parent = statePanel
+
+local stateValue = Instance.new("TextLabel")
+stateValue.Size = UDim2.new(1, -16, 0, 24)
+stateValue.Position = UDim2.new(0, 12, 0, 24)
+stateValue.BackgroundTransparency = 1
+stateValue.Text = "IDLE"
+stateValue.TextColor3 = Color3.fromRGB(100, 200, 255)
+stateValue.TextSize = 18
+stateValue.Font = Enum.Font.GothamBold
+stateValue.TextXAlignment = Enum.TextXAlignment.Left
+stateValue.Parent = statePanel
+
+local speedBar = Instance.new("Frame")
+speedBar.Size = UDim2.new(1, -32, 0, 6)
+speedBar.Position = UDim2.new(0, 16, 0, 114)
+speedBar.BackgroundColor3 = Color3.fromRGB(30, 30, 42)
+speedBar.BorderSizePixel = 0
+speedBar.Parent = mainFrame
+
+local speedBarCorner = Instance.new("UICorner")
+speedBarCorner.CornerRadius = UDim.new(1, 0)
+speedBarCorner.Parent = speedBar
+
+local speedFill = Instance.new("Frame")
+speedFill.Size = UDim2.new(0, 0, 1, 0)
+speedFill.BackgroundColor3 = Color3.fromRGB(80, 180, 255)
+speedFill.BorderSizePixel = 0
+speedFill.Parent = speedBar
+
+local speedFillCorner = Instance.new("UICorner")
+speedFillCorner.CornerRadius = UDim.new(1, 0)
+speedFillCorner.Parent = speedFill
+
+local speedFillGradient = Instance.new("UIGradient")
+speedFillGradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(80, 180, 255)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(180, 100, 255)),
+})
+speedFillGradient.Parent = speedFill
+
+local toggleButton = Instance.new("TextButton")
+toggleButton.Name = "ToggleButton"
+toggleButton.Size = UDim2.new(1, -32, 0, 48)
+toggleButton.Position = UDim2.new(0, 16, 0, 132)
+toggleButton.BackgroundColor3 = Color3.fromRGB(45, 45, 60)
+toggleButton.Text = "OFF"
+toggleButton.TextColor3 = Color3.fromRGB(180, 180, 200)
+toggleButton.TextSize = 16
+toggleButton.Font = Enum.Font.GothamBold
+toggleButton.BorderSizePixel = 0
+toggleButton.AutoButtonColor = false
+toggleButton.Parent = mainFrame
+
+local toggleCorner = Instance.new("UICorner")
+toggleCorner.CornerRadius = UDim.new(0, 10)
+toggleCorner.Parent = toggleButton
+
+local toggleStroke = Instance.new("UIStroke")
+toggleStroke.Color = Color3.fromRGB(80, 80, 100)
+toggleStroke.Thickness = 1.5
+toggleStroke.Transparency = 0.3
+toggleStroke.Parent = toggleButton
+
+-- ============================================================
+-- Tween Helper
+-- ============================================================
+local function tween(obj, info, props)
+    local t = TweenService:Create(obj, info, props)
+    t:Play()
+    return t
+end
+
+closeButton.MouseEnter:Connect(function()
+    tween(closeButton, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(255, 70, 70)})
+end)
+closeButton.MouseLeave:Connect(function()
+    tween(closeButton, TweenInfo.new(0.15), {BackgroundColor3 = Color3.fromRGB(200, 60, 60)})
+end)
+closeButton.MouseButton1Click:Connect(function()
+    local t = tween(mainFrame, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+        Size = UDim2.new(0, 300, 0, 0),
+    })
+    t.Completed:Connect(function()
+        screenGui.Enabled = false
+    end)
+end)
+
+-- ============================================================
+-- کشیدن پنل
+-- ============================================================
+local dragging = false
+local dragStart = nil
+local startPos = nil
+
+titleBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = mainFrame.Position
+    end
+end)
+
+titleBar.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        mainFrame.Position = UDim2.new(
+            startPos.X.Scale, startPos.X.Offset + delta.X,
+            startPos.Y.Scale, startPos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+titleBar.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+
+-- ============================================================
+-- توابع کمکی
+-- ============================================================
+local function getCharacter()
+    return player.Character or player.CharacterAdded:Wait()
+end
+
+local function getAnimator(character)
+    local humanoid = character:WaitForChild("Humanoid", 5)
+    if not humanoid then return nil, nil end
+    local animator = humanoid:FindFirstChildOfClass("Animator")
+    if not animator then
+        animator = Instance.new("Animator")
+        animator.Parent = humanoid
+    end
+    return humanoid, animator
+end
+
+-- توقف همه Trackها به‌جز track مشخص‌شده
+local function stopAllExcept(exceptName)
+    for name, track in pairs(loadedTracks) do
+        if name ~= exceptName then
+            pcall(function()
+                track:Stop(0)
+            end)
+        end
+    end
+end
+
+-- توقف کامل و پاکسازی همه Trackها از Animator
+local function forceClearAllAnimations(character)
+    if not character then return end
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    if not humanoid then return end
+    local animator = humanoid:FindFirstChildOfClass("Animator")
+    if not animator then return end
+
+    -- 1. همه Trackهای در حال پخش را متوقف کن
+    local ok, tracks = pcall(function()
+        return animator:GetPlayingAnimationTracks()
+    end)
+    if ok and tracks then
+        for _, track in ipairs(tracks) do
+            pcall(function() track:Stop(0) end)
+        end
+    end
+
+    -- 2. Trackهای سفارشی ما را هم متوقف کن
+    for _, track in pairs(loadedTracks) do
+        pcall(function() track:Stop(0) end)
+    end
+
+    -- 3. Animator را کاملاً ریست کن (حذف و ساخت مجدد)
+    -- این کار تضمین می‌کند هیچ Track قدیمی باقی نماند
+    animator:Destroy()
+    task.wait(0.05)
+    local newAnimator = Instance.new("Animator")
+    newAnimator.Parent = humanoid
+end
+
+-- ============================================================
+-- ماشین حالت
+-- ============================================================
+local function setState(newState)
+    if not isEnabled then return end
+    if currentState == newState then
+        local track = loadedTracks[newState]
+        if track and not track.IsPlaying then
+            stopAllExcept(newState)
+            track:Play(0)
+        end
+        return
+    end
+
+    local track = loadedTracks[newState]
+    if not track then return end
+
+    stopAllExcept(newState)
+    track:Play(0)
+    currentState = newState
+
+    stateValue.Text = string.upper(newState)
+    local colors = {
+        idle = Color3.fromRGB(100, 200, 255),
+        walk = Color3.fromRGB(120, 220, 150),
+        run = Color3.fromRGB(255, 200, 80),
+        jump = Color3.fromRGB(180, 140, 255),
+        fall = Color3.fromRGB(255, 140, 100),
+        climb = Color3.fromRGB(255, 100, 180),
+        swim = Color3.fromRGB(80, 220, 220),
+    }
+    stateValue.TextColor3 = colors[newState] or Color3.fromRGB(100, 200, 255)
+end
+
+-- ============================================================
+-- اعمال انیمیشن‌های سفارشی
+-- ============================================================
+local function applyCustomAnimations()
+    local character = getCharacter()
+    if not character then return end
+
+    local humanoid, animator = getAnimator(character)
+    if not humanoid or not animator then return end
+
+    if humanoid.RigType ~= Enum.HumanoidRigType.R15 then
+        warn("R15 Animation Panel: فقط R15 پشتیبانی می‌شود")
+        return
+    end
+
+    humanoidRef = humanoid
+    animatorRef = animator
+    characterRef = character
+
+    -- نسخه پشتیبان از Animate اصلی (فقط بار اول)
+    if not originalAnimateClone then
+        local animateScript = character:FindFirstChild("Animate")
+        if animateScript then
+            originalAnimateClone = animateScript:Clone()
+        end
+    end
+
+    -- حذف Animate اصلی (نه فقط Disable)
+    local animateScript = character:FindFirstChild("Animate")
+    if animateScript then
+        animateScript:Destroy()
+    end
+
+    -- پاکسازی کامل Animator (این کلید حل مشکل است)
+    forceClearAllAnimations(character)
+
+    -- بعد از ریست Animator، دوباره ارجاع بگیر
+    animator = humanoid:FindFirstChildOfClass("Animator")
+    if not animator then
+        animator = Instance.new("Animator")
+        animator.Parent = humanoid
+    end
+    animatorRef = animator
+
+    -- بارگذاری انیمیشن‌های سفارشی
+    loadedTracks = {}
+    for name, id in pairs(ANIM_IDS) do
+        local animation = Instance.new("Animation")
+        animation.AnimationId = id
+        local success, track = pcall(function()
+            return animator:LoadAnimation(animation)
+        end)
+        if success and track then
+            track.Looped = (name == "idle" or name == "walk" or name == "run" or name == "climb" or name == "swim")
+            track.Priority = Enum.AnimationPriority.Action
+            track:AdjustSpeed(1)
+            loadedTracks[name] = track
+        else
+            warn("R15 Animation Panel: خطا در بارگذاری " .. name)
+        end
+    end
+
+    currentState = ""
+    setState("idle")
+
+    -- اتصالات
+    local heartbeatConn = RunService.Heartbeat:Connect(function()
+        if not isEnabled or not humanoidRef or not humanoidRef.Parent then return end
+
+        local state = humanoidRef:GetState()
+        local velocity = humanoidRef.RootPart and humanoidRef.RootPart.Velocity.Magnitude or 0
+        local isMoving = velocity > 0.5
+
+        local maxSpeed = 24
+        local pct = math.clamp(velocity / maxSpeed, 0, 1)
+        speedFill.Size = UDim2.new(pct, 0, 1, 0)
+
+        if state == Enum.HumanoidStateType.Jumping
+            or state == Enum.HumanoidStateType.Freefall
+            or state == Enum.HumanoidStateType.Climbing
+            or state == Enum.HumanoidStateType.Swimming
+            or state == Enum.HumanoidStateType.Ragdoll
+            or state == Enum.HumanoidStateType.Dead then
+            return
+        end
+
+        if isMoving then
+            if velocity >= RUN_SPEED_THRESHOLD then
+                setState("run")
+            else
+                setState("walk")
+            end
+        else
+            setState("idle")
+        end
+    end)
+    table.insert(connections, heartbeatConn)
+
+    local stateConn = humanoidRef.StateChanged:Connect(function(_, newState)
+        if not isEnabled then return end
+
+        if newState == Enum.HumanoidStateType.Jumping then
+            setState("jump")
+        elseif newState == Enum.HumanoidStateType.Freefall then
+            setState("fall")
+        elseif newState == Enum.HumanoidStateType.Climbing then
+            setState("climb")
+        elseif newState == Enum.HumanoidStateType.Swimming then
+            setState("swim")
+        elseif newState == Enum.HumanoidStateType.Landed
+            or newState == Enum.HumanoidStateType.Running
+            or newState == Enum.HumanoidStateType.RunningNoPhysics then
+            local velocity = humanoidRef.RootPart and humanoidRef.RootPart.Velocity.Magnitude or 0
+            if velocity > RUN_SPEED_THRESHOLD then
+                setState("run")
+            elseif velocity > WALK_SPEED_THRESHOLD then
+                setState("walk")
+            else
+                setState("idle")
+            end
+        elseif newState == Enum.HumanoidStateType.Seated then
+            stopAllExcept(nil)
+            currentState = "idle"
+            stateValue.Text = "SEATED"
+            stateValue.TextColor3 = Color3.fromRGB(140, 140, 160)
+        elseif newState == Enum.HumanoidStateType.Dead then
+            stopAllExcept(nil)
+            currentState = "idle"
+            stateValue.Text = "DEAD"
+            stateValue.TextColor3 = Color3.fromRGB(200, 80, 80)
+        end
+    end)
+    table.insert(connections, stateConn)
+end
+
+-- ============================================================
+-- توقف کامل و بازگردانی (کلید حل مشکل)
+-- ============================================================
+local function removeCustomAnimations()
+    -- 1. قطع اتصالات
+    for _, conn in ipairs(connections) do
+        if type(conn) == "RBXScriptConnection" then
+            conn:Disconnect()
+        end
+    end
+    connections = {}
+
+    -- 2. توقف Trackهای سفارشی
+    for _, track in pairs(loadedTracks) do
+        pcall(function() track:Stop(0) end)
+    end
+    loadedTracks = {}
+
+    -- 3. پاکسازی کامل Animator و ریست آن
+    if characterRef and characterRef.Parent then
+        forceClearAllAnimations(characterRef)
+
+        -- 4. بازگردانی Animate اصلی از نسخه پشتیبان
+        if originalAnimateClone then
+            -- حذف هر Animate موجود
+            local existingAnimate = characterRef:FindFirstChild("Animate")
+            if existingAnimate then
+                existingAnimate:Destroy()
+            end
+
+            -- ساخت مجدد از Clone
+            local newAnimate = originalAnimateClone:Clone()
+            newAnimate.Parent = characterRef
+            newAnimate.Disabled = false
+
+            -- اجرای دستی برای اعمال فوری
+            if newAnimate:IsA("BaseScript") then
+                -- اسکریپت به‌طور خودکار وقتی Parent شود اجرا می‌شود
+                -- اما برای اطمینان، یک فریم صبر می‌کنیم
+                task.wait(0.1)
+            end
+        end
+
+        -- 5. ریست وضعیت Humanoid برای اعمال فوری انیمیشن‌های پیش‌فرض
+        local humanoid = characterRef:FindFirstChildOfClass("Humanoid")
+        if humanoid then
+            humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+        end
+    end
+
+    currentState = "idle"
+    stateValue.Text = "IDLE"
+    stateValue.TextColor3 = Color3.fromRGB(140, 140, 160)
+    speedFill.Size = UDim2.new(0, 0, 1, 0)
+end
+
+-- ============================================================
+-- دکمه ON/OFF
+-- ============================================================
+local function setEnabled(enabled)
+    isEnabled = enabled
+    if enabled then
+        toggleButton.Text = "ON"
+        toggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+        tween(toggleButton, TweenInfo.new(0.25), {BackgroundColor3 = Color3.fromRGB(45, 160, 90)})
+        tween(toggleStroke, TweenInfo.new(0.25), {Color = Color3.fromRGB(90, 220, 130), Transparency = 0.1})
+        tween(statusDot, TweenInfo.new(0.25), {BackgroundColor3 = Color3.fromRGB(90, 220, 130)})
+        applyCustomAnimations()
+    else
+        toggleButton.Text = "OFF"
+        toggleButton.TextColor3 = Color3.fromRGB(180, 180, 200)
+        tween(toggleButton, TweenInfo.new(0.25), {BackgroundColor3 = Color3.fromRGB(45, 45, 60)})
+        tween(toggleStroke, TweenInfo.new(0.25), {Color = Color3.fromRGB(80, 80, 100), Transparency = 0.3})
+        tween(statusDot, TweenInfo.new(0.25), {BackgroundColor3 = Color3.fromRGB(120, 120, 130)})
+        removeCustomAnimations()
+    end
+end
+
+toggleButton.MouseButton1Click:Connect(function()
+    setEnabled(not isEnabled)
+end)
+
+-- ============================================================
+-- کلید میانبر
+-- ============================================================
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    if input.KeyCode == Enum.KeyCode.RightShift then
+        if screenGui.Enabled then
+            screenGui.Enabled = false
+        else
+            screenGui.Enabled = true
+            mainFrame.Size = UDim2.new(0, 300, 0, 0)
+            tween(mainFrame, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+                Size = UDim2.new(0, 300, 0, 200),
+            })
+        end
+    end
+end)
+
+-- ============================================================
+-- Respawn
+-- ============================================================
+player.CharacterAdded:Connect(function(character)
+    task.wait(1)
+    if isEnabled then
+        applyCustomAnimations()
+    end
+end)
