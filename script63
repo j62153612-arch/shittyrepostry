@@ -1,0 +1,185 @@
+-- LocalScript: جایگذاری در StarterPlayerScripts یا StarterCharacterScripts
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoid = character:WaitForChild("Humanoid")
+
+-- ========== بررسی R6 ==========
+local isR6 = character:FindFirstChild("Torso") ~= nil
+if not isR6 then
+    warn("این اسکریپت فقط برای R6 طراحی شده است.")
+    return
+end
+
+-- ========== انیمیشن‌های سفارشی ==========
+local ANIM_IDS = {
+    walk = "rbxassetid://28440069",
+    run  = "rbxassetid://130591500",
+    idle = "rbxassetid://161100084",
+    fall = "rbxassetid://165928826",
+    jump = "rbxassetid://165928638",
+}
+
+-- ========== ایجاد پنل ==========
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "R6AnimPanel"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 260, 0, 120)
+mainFrame.Position = UDim2.new(0.5, -130, 0.3, 0)
+mainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+mainFrame.BackgroundTransparency = 0.1
+mainFrame.BorderSizePixel = 0
+mainFrame.Active = true
+mainFrame.Parent = screenGui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 10)
+corner.Parent = mainFrame
+
+-- ========== نوار عنوان (قابل کشیدن) ==========
+local titleBar = Instance.new("Frame")
+titleBar.Size = UDim2.new(1, 0, 0, 36)
+titleBar.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+titleBar.BorderSizePixel = 0
+titleBar.Parent = mainFrame
+
+local titleCorner = Instance.new("UICorner")
+titleCorner.CornerRadius = UDim.new(0, 10)
+titleCorner.Parent = titleBar
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1, -10, 1, 0)
+titleLabel.Position = UDim2.new(0, 10, 0, 0)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "R6 Classic Roblox"
+titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+titleLabel.TextSize = 16
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.Parent = titleBar
+
+-- ========== منطق کشیدن ==========
+local dragging = false
+local dragInput, dragStart, startPos
+
+titleBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = mainFrame.Position
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+titleBar.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - dragStart
+        mainFrame.Position = UDim2.new(
+            startPos.X.Scale, startPos.X.Offset + delta.X,
+            startPos.Y.Scale, startPos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+-- ========== دکمه ON/OFF ==========
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Size = UDim2.new(0, 100, 0, 40)
+toggleBtn.Position = UDim2.new(0.5, -50, 0, 50)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+toggleBtn.BorderSizePixel = 0
+toggleBtn.Text = "OFF"
+toggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+toggleBtn.TextSize = 18
+toggleBtn.Font = Enum.Font.GothamBold
+toggleBtn.Parent = mainFrame
+
+local btnCorner = Instance.new("UICorner")
+btnCorner.CornerRadius = UDim.new(0, 8)
+btnCorner.Parent = toggleBtn
+
+-- ========== منطق جایگزینی انیمیشن ==========
+local enabled = false
+local originalAnimate -- ذخیره اسکریپت Animate اصلی
+
+local function applyAnimations()
+    local animateScript = character:FindFirstChild("Animate")
+    if not animateScript then
+        warn("اسکریپت Animate پیدا نشد.")
+        return
+    end
+
+    -- ذخیره نسخه اصلی برای بازگردانی
+    if not originalAnimate then
+        originalAnimate = animateScript:Clone()
+    end
+
+    -- جایگزینی انیمیشن‌ها بر اساس ساختار Animate در R6
+    local walkAnim = animateScript:FindFirstChild("walk")
+    local runAnim = animateScript:FindFirstChild("run")
+    local idleAnim = animateScript:FindFirstChild("idle")
+    local fallAnim = animateScript:FindFirstChild("fall")
+    local jumpAnim = animateScript:FindFirstChild("jump")
+
+    if walkAnim and walkAnim:FindFirstChild("WalkAnim") then
+        walkAnim.WalkAnim.AnimationId = ANIM_IDS.walk
+    end
+    if runAnim and runAnim:FindFirstChild("RunAnim") then
+        runAnim.RunAnim.AnimationId = ANIM_IDS.run
+    end
+    if idleAnim and idleAnim:FindFirstChild("Animation1") then
+        idleAnim.Animation1.AnimationId = ANIM_IDS.idle
+    end
+    if idleAnim and idleAnim:FindFirstChild("Animation2") then
+        idleAnim.Animation2.AnimationId = ANIM_IDS.idle
+    end
+    if fallAnim and fallAnim:FindFirstChild("FallAnim") then
+        fallAnim.FallAnim.AnimationId = ANIM_IDS.fall
+    end
+    if jumpAnim and jumpAnim:FindFirstChild("JumpAnim") then
+        jumpAnim.JumpAnim.AnimationId = ANIM_IDS.jump
+    end
+
+    -- ری‌استارت اسکریپت Animate برای اعمال تغییرات
+    animateScript.Disabled = true
+    task.wait(0.1)
+    animateScript.Disabled = false
+end
+
+local function restoreAnimations()
+    local animateScript = character:FindFirstChild("Animate")
+    if animateScript and originalAnimate then
+        animateScript:Destroy()
+        local clone = originalAnimate:Clone()
+        clone.Parent = character
+        clone.Disabled = false
+    end
+end
+
+toggleBtn.MouseButton1Click:Connect(function()
+    enabled = not enabled
+    if enabled then
+        toggleBtn.Text = "ON"
+        toggleBtn.BackgroundColor3 = Color3.fromRGB(50, 200, 80)
+        applyAnimations()
+    else
+        toggleBtn.Text = "OFF"
+        toggleBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+        restoreAnimations()
+    end
+end)
