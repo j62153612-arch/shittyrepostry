@@ -1,5 +1,6 @@
--- Code Finder GUI Script v6
--- اضافه شدن دکمه Copy Path کنار دکمه Copy
+-- Code Finder GUI Script v11
+-- رفع مشکل سطح اسکن IntValue / NumberValue / BoolValue
+-- اضافه شدن Location های جدید + اسکن عمیق‌تر + پشتیبانی از PlayerGui و Backpack و Character
 
 local Players = game:GetService("Players")
 local CoreGui = game:GetService("CoreGui")
@@ -22,8 +23,8 @@ ScreenGui.Parent = CoreGui
 
 local MainFrame = Instance.new("Frame")
 MainFrame.Name = "MainFrame"
-MainFrame.Size = UDim2.new(0, 620, 0, 470)
-MainFrame.Position = UDim2.new(0.5, -310, 0.5, -235)
+MainFrame.Size = UDim2.new(0, 760, 0, 470)
+MainFrame.Position = UDim2.new(0.5, -380, 0.5, -235)
 MainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
 MainFrame.BorderSizePixel = 0
 MainFrame.Active = true
@@ -90,11 +91,11 @@ CloseBtn.Font = Enum.Font.GothamBold
 CloseBtn.Parent = TitleBar
 Instance.new("UICorner", CloseBtn).CornerRadius = UDim.new(0, 6)
 
--- ========== بخش راست ==========
+-- ========== بخش راست: Classname ==========
 local RightPanel = Instance.new("Frame")
 RightPanel.Name = "RightPanel"
-RightPanel.Size = UDim2.new(0, 150, 1, -55)
-RightPanel.Position = UDim2.new(1, -160, 0, 45)
+RightPanel.Size = UDim2.new(0, 140, 1, -55)
+RightPanel.Position = UDim2.new(1, -150, 0, 45)
 RightPanel.BackgroundColor3 = Color3.fromRGB(32, 32, 38)
 RightPanel.BorderSizePixel = 0
 RightPanel.Parent = MainFrame
@@ -125,24 +126,75 @@ ClassListLayout.Padding = UDim.new(0, 5)
 ClassListLayout.SortOrder = Enum.SortOrder.LayoutOrder
 ClassListLayout.Parent = ClassScroll
 
-local classNames = {"Animation", "Value", "BoolValue", "StringValue"}
+local classNames = {"Animation", "IntValue", "NumberValue", "BoolValue", "StringValue", "ObjectValue"}
 local selectedClass = nil
 local classButtons = {}
 
--- ========== بخش وسط ==========
-local LeftPanel = Instance.new("Frame")
-LeftPanel.Name = "LeftPanel"
-LeftPanel.Size = UDim2.new(1, -170, 1, -55)
-LeftPanel.Position = UDim2.new(0, 10, 0, 45)
-LeftPanel.BackgroundTransparency = 1
-LeftPanel.Parent = MainFrame
+-- ========== بخش چپ: Location ==========
+local LeftLocationPanel = Instance.new("Frame")
+LeftLocationPanel.Name = "LeftLocationPanel"
+LeftLocationPanel.Size = UDim2.new(0, 140, 1, -55)
+LeftLocationPanel.Position = UDim2.new(0, 10, 0, 45)
+LeftLocationPanel.BackgroundColor3 = Color3.fromRGB(32, 32, 38)
+LeftLocationPanel.BorderSizePixel = 0
+LeftLocationPanel.Parent = MainFrame
+Instance.new("UICorner", LeftLocationPanel).CornerRadius = UDim.new(0, 8)
+
+local LocationLabel = Instance.new("TextLabel")
+LocationLabel.Size = UDim2.new(1, -10, 0, 25)
+LocationLabel.Position = UDim2.new(0, 5, 0, 5)
+LocationLabel.BackgroundTransparency = 1
+LocationLabel.Text = "Location"
+LocationLabel.TextColor3 = Color3.fromRGB(0, 170, 255)
+LocationLabel.TextSize = 14
+LocationLabel.Font = Enum.Font.GothamBold
+LocationLabel.Parent = LeftLocationPanel
+
+local LocationScroll = Instance.new("ScrollingFrame")
+LocationScroll.Size = UDim2.new(1, -10, 1, -40)
+LocationScroll.Position = UDim2.new(0, 5, 0, 35)
+LocationScroll.BackgroundTransparency = 1
+LocationScroll.BorderSizePixel = 0
+LocationScroll.ScrollBarThickness = 4
+LocationScroll.ScrollBarImageColor3 = Color3.fromRGB(0, 170, 255)
+LocationScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+LocationScroll.Parent = LeftLocationPanel
+
+local LocationListLayout = Instance.new("UIListLayout")
+LocationListLayout.Padding = UDim.new(0, 5)
+LocationListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+LocationListLayout.Parent = LocationScroll
+
+-- ✅ Location های بیشتر برای پوشش کامل
+local locationNames = {
+    "Workspace",
+    "ReplicatedStorage",
+    "ReplicatedFirst",
+    "LocalPlayer",
+    "PlayerGui",
+    "Backpack",
+    "Character",
+    "Lighting",
+    "SoundService",
+    "StarterGui",
+}
+local selectedLocation = nil
+local locationButtons = {}
+
+-- ========== بخش وسط: سرچ + نتایج ==========
+local CenterPanel = Instance.new("Frame")
+CenterPanel.Name = "CenterPanel"
+CenterPanel.Size = UDim2.new(1, -320, 1, -55)
+CenterPanel.Position = UDim2.new(0, 160, 0, 45)
+CenterPanel.BackgroundTransparency = 1
+CenterPanel.Parent = MainFrame
 
 local SearchFrame = Instance.new("Frame")
 SearchFrame.Size = UDim2.new(1, -110, 0, 35)
 SearchFrame.Position = UDim2.new(0, 0, 0, 0)
 SearchFrame.BackgroundColor3 = Color3.fromRGB(32, 32, 38)
 SearchFrame.BorderSizePixel = 0
-SearchFrame.Parent = LeftPanel
+SearchFrame.Parent = CenterPanel
 Instance.new("UICorner", SearchFrame).CornerRadius = UDim.new(0, 8)
 
 local SearchBox = Instance.new("TextBox")
@@ -168,7 +220,7 @@ ClearBtn.Text = "Clear"
 ClearBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 ClearBtn.TextSize = 12
 ClearBtn.Font = Enum.Font.GothamBold
-ClearBtn.Parent = LeftPanel
+ClearBtn.Parent = CenterPanel
 Instance.new("UICorner", ClearBtn).CornerRadius = UDim.new(0, 8)
 
 local FindBtn = Instance.new("TextButton")
@@ -180,7 +232,7 @@ FindBtn.Text = "Find"
 FindBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 FindBtn.TextSize = 14
 FindBtn.Font = Enum.Font.GothamBold
-FindBtn.Parent = LeftPanel
+FindBtn.Parent = CenterPanel
 Instance.new("UICorner", FindBtn).CornerRadius = UDim.new(0, 8)
 
 local FindStroke = Instance.new("UIStroke")
@@ -197,7 +249,7 @@ ResultScroll.BorderSizePixel = 0
 ResultScroll.ScrollBarThickness = 5
 ResultScroll.ScrollBarImageColor3 = Color3.fromRGB(0, 170, 255)
 ResultScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-ResultScroll.Parent = LeftPanel
+ResultScroll.Parent = CenterPanel
 Instance.new("UICorner", ResultScroll).CornerRadius = UDim.new(0, 8)
 
 local ResultLayout = Instance.new("UIListLayout")
@@ -212,7 +264,7 @@ ResultPadding.PaddingLeft = UDim.new(0, 5)
 ResultPadding.PaddingRight = UDim.new(0, 5)
 ResultPadding.Parent = ResultScroll
 
--- ========== دکمه‌های ClassName ==========
+-- ========== ساخت دکمه‌های Classname ==========
 for i, className in ipairs(classNames) do
     local btn = Instance.new("TextButton")
     btn.Size = UDim2.new(1, 0, 0, 35)
@@ -220,7 +272,7 @@ for i, className in ipairs(classNames) do
     btn.BorderSizePixel = 0
     btn.Text = className
     btn.TextColor3 = Color3.fromRGB(220, 220, 220)
-    btn.TextSize = 13
+    btn.TextSize = 12
     btn.Font = Enum.Font.GothamMedium
     btn.LayoutOrder = i
     btn.Parent = ClassScroll
@@ -245,6 +297,40 @@ for i, className in ipairs(classNames) do
 end
 
 ClassScroll.CanvasSize = UDim2.new(0, 0, 0, ClassListLayout.AbsoluteContentSize.Y + 10)
+
+-- ========== ساخت دکمه‌های Location ==========
+for i, locName in ipairs(locationNames) do
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, 0, 0, 35)
+    btn.BackgroundColor3 = Color3.fromRGB(45, 45, 52)
+    btn.BorderSizePixel = 0
+    btn.Text = locName
+    btn.TextColor3 = Color3.fromRGB(220, 220, 220)
+    btn.TextSize = 12
+    btn.Font = Enum.Font.GothamMedium
+    btn.LayoutOrder = i
+    btn.Parent = LocationScroll
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(0, 200, 120)
+    stroke.Thickness = 0
+    stroke.Parent = btn
+
+    locationButtons[locName] = {button = btn, stroke = stroke}
+
+    btn.MouseButton1Click:Connect(function()
+        for _, data in pairs(locationButtons) do
+            data.button.BackgroundColor3 = Color3.fromRGB(45, 45, 52)
+            data.stroke.Thickness = 0
+        end
+        btn.BackgroundColor3 = Color3.fromRGB(0, 130, 80)
+        stroke.Thickness = 1.5
+        selectedLocation = locName
+    end)
+end
+
+LocationScroll.CanvasSize = UDim2.new(0, 0, 0, LocationListLayout.AbsoluteContentSize.Y + 10)
 
 -- ========== درگ کردن پنل ==========
 local dragging = false
@@ -329,7 +415,7 @@ local function cleanAnimationId(animId)
     return raw
 end
 
--- ========== تمیز کردن متن StringValue برای نمایش تک‌خطی ==========
+-- ========== تمیز کردن متن StringValue ==========
 local function flattenText(str)
     if type(str) ~= "string" then
         return tostring(str)
@@ -344,13 +430,12 @@ local function flattenText(str)
     return out
 end
 
--- ========== بررسی اینکه آیا اینستنس داخل کاراکتر یک پلیر هست یا نه ==========
-local function isInsidePlayerCharacter(inst)
+-- ========== بررسی Humanoid در سلسله والدها ==========
+local function hasHumanoidAncestor(inst)
     local current = inst
     while current and current ~= game do
         if current:IsA("Model") then
-            local player = Players:GetPlayerFromCharacter(current)
-            if player then
+            if current:FindFirstChildOfClass("Humanoid") then
                 return true
             end
         end
@@ -383,7 +468,6 @@ local function createResultItem(name, code, fullValue, path, order)
     item.Parent = ResultScroll
     Instance.new("UICorner", item).CornerRadius = UDim.new(0, 6)
 
-    -- نام (عرض کمتر برای جا شدن دو دکمه)
     local nameLabel = Instance.new("TextLabel")
     nameLabel.Size = UDim2.new(1, -130, 0, 22)
     nameLabel.Position = UDim2.new(0, 5, 0, 3)
@@ -396,7 +480,6 @@ local function createResultItem(name, code, fullValue, path, order)
     nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
     nameLabel.Parent = item
 
-    -- ========== دکمه Copy Path (کنار دکمه Copy) ==========
     local copyPathBtn = Instance.new("TextButton")
     copyPathBtn.Size = UDim2.new(0, 55, 0, 20)
     copyPathBtn.Position = UDim2.new(1, -60, 0, 4)
@@ -420,7 +503,6 @@ local function createResultItem(name, code, fullValue, path, order)
         end
     end)
 
-    -- ========== دکمه Copy (کد) ==========
     local copyBtn = Instance.new("TextButton")
     copyBtn.Size = UDim2.new(0, 55, 0, 20)
     copyBtn.Position = UDim2.new(1, -120, 0, 4)
@@ -444,7 +526,6 @@ local function createResultItem(name, code, fullValue, path, order)
         end
     end)
 
-    -- کد
     local codeLabel = Instance.new("TextLabel")
     codeLabel.Size = UDim2.new(1, -10, 0, 22)
     codeLabel.Position = UDim2.new(0, 5, 0, 27)
@@ -457,7 +538,6 @@ local function createResultItem(name, code, fullValue, path, order)
     codeLabel.TextTruncate = Enum.TextTruncate.AtEnd
     codeLabel.Parent = item
 
-    -- مسیر
     local pathLabel = Instance.new("TextLabel")
     pathLabel.Size = UDim2.new(1, -10, 0, 30)
     pathLabel.Position = UDim2.new(0, 5, 0, 54)
@@ -485,6 +565,118 @@ local function clearResults()
     ResultScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
 end
 
+-- ========== رندر تدریجی ==========
+local renderToken = 0
+
+local function renderResultsInBatches()
+    renderToken = renderToken + 1
+    local myToken = renderToken
+
+    for _, child in ipairs(ResultScroll:GetChildren()) do
+        if child:IsA("Frame") or child:IsA("TextLabel") then
+            child:Destroy()
+        end
+    end
+
+    local total = #allResults
+    if total == 0 then
+        local emptyLabel = Instance.new("TextLabel")
+        emptyLabel.Size = UDim2.new(1, -20, 0, 40)
+        emptyLabel.BackgroundTransparency = 1
+        emptyLabel.Text = "❌ No results found"
+        emptyLabel.TextColor3 = Color3.fromRGB(150, 150, 160)
+        emptyLabel.TextSize = 14
+        emptyLabel.Font = Enum.Font.Gotham
+        emptyLabel.Parent = ResultScroll
+        ResultScroll.CanvasSize = UDim2.new(0, 0, 0, 50)
+        return
+    end
+
+    local batchSize = 8
+    local index = 1
+
+    local function renderBatch()
+        if myToken ~= renderToken then return end
+
+        local last = math.min(index + batchSize - 1, total)
+        for i = index, last do
+            local r = allResults[i]
+            createResultItem(r.name, r.code, r.fullValue, r.path, i)
+        end
+        index = last + 1
+
+        if index <= total then
+            task.defer(renderBatch)
+        else
+            ResultScroll.CanvasSize = UDim2.new(0, 0, 0, ResultLayout.AbsoluteContentSize.Y + 10)
+        end
+    end
+
+    task.defer(renderBatch)
+end
+
+-- ========== ✅ گرفتن ریشه‌های اسکن بر اساس انتخاب کاربر ==========
+local function getLocationRoots(locName)
+    local roots = {}
+
+    if locName == "Workspace" then
+        local ws = game:GetService("Workspace")
+        if ws then table.insert(roots, ws) end
+
+    elseif locName == "ReplicatedStorage" then
+        local rs = game:GetService("ReplicatedStorage")
+        if rs then table.insert(roots, rs) end
+
+    elseif locName == "ReplicatedFirst" then
+        local rf = game:GetService("ReplicatedFirst")
+        if rf then table.insert(roots, rf) end
+
+    elseif locName == "LocalPlayer" then
+        if LocalPlayer then
+            table.insert(roots, LocalPlayer)
+            -- ✅ اضافه کردن Backpack و PlayerGui (فرزندان LocalPlayer که گاهی در GetChildren نمیان)
+            local backpack = LocalPlayer:FindFirstChildOfClass("Backpack")
+            if backpack then table.insert(roots, backpack) end
+            local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+            if playerGui then table.insert(roots, playerGui) end
+            local playerScripts = LocalPlayer:FindFirstChild("PlayerScripts")
+            if playerScripts then table.insert(roots, playerScripts) end
+        end
+
+    elseif locName == "PlayerGui" then
+        if LocalPlayer then
+            local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+            if pg then table.insert(roots, pg) end
+        end
+
+    elseif locName == "Backpack" then
+        if LocalPlayer then
+            local bp = LocalPlayer:FindFirstChildOfClass("Backpack")
+            if bp then table.insert(roots, bp) end
+        end
+
+    elseif locName == "Character" then
+        if LocalPlayer then
+            local char = LocalPlayer.Character
+            if char then table.insert(roots, char) end
+        end
+
+    elseif locName == "Lighting" then
+        local lt = game:GetService("Lighting")
+        if lt then table.insert(roots, lt) end
+
+    elseif locName == "SoundService" then
+        local ss = game:GetService("SoundService")
+        if ss then table.insert(roots, ss) end
+
+    elseif locName == "StarterGui" then
+        local sg = game:GetService("StarterGui")
+        if sg then table.insert(roots, sg) end
+    end
+
+    return roots
+end
+
 -- ========== تابع اسکن ==========
 local function scanGame()
     if not selectedClass then
@@ -496,7 +688,22 @@ local function scanGame()
         warn.TextColor3 = Color3.fromRGB(255, 100, 100)
         warn.TextSize = 14
         warn.Font = Enum.Font.GothamBold
-        warn.Parent = LeftPanel
+        warn.Parent = CenterPanel
+        task.wait(2)
+        warn:Destroy()
+        return
+    end
+
+    if not selectedLocation then
+        local warn = Instance.new("TextLabel")
+        warn.Size = UDim2.new(1, -20, 0, 30)
+        warn.Position = UDim2.new(0, 10, 0, 0)
+        warn.BackgroundTransparency = 1
+        warn.Text = "⚠️ First select a Location!"
+        warn.TextColor3 = Color3.fromRGB(255, 100, 100)
+        warn.TextSize = 14
+        warn.Font = Enum.Font.GothamBold
+        warn.Parent = CenterPanel
         task.wait(2)
         warn:Destroy()
         return
@@ -505,89 +712,110 @@ local function scanGame()
     clearResults()
 
     local searchText = string.lower(SearchBox.Text)
+    local selected = selectedClass
 
-    local function scanInstance(inst)
-        if inst.ClassName == selectedClass then
-            local name = inst.Name
-            local code = ""
-            local fullValue = nil
-            local shouldInclude = true
+    -- ✅ گرفتن ریشه‌ها (ممکنه چند تا باشه)
+    local roots = getLocationRoots(selectedLocation)
+    if #roots == 0 then
+        return
+    end
 
-            if selectedClass == "Animation" then
-                if isInsidePlayerCharacter(inst) then
-                    shouldInclude = false
-                end
+    -- ✅ اسکن عمیق با stack
+    local stack = {}
+    for _, r in ipairs(roots) do
+        table.insert(stack, r)
+    end
 
-                if shouldInclude then
-                    local rawAnimId = inst.AnimationId
-                    local pureCode = cleanAnimationId(rawAnimId)
+    local scanned = 0
+    local MAX_SCAN = 500000  -- ✅ افزایش سقف اسکن
 
-                    if defaultAnimSet[pureCode] then
+    while #stack > 0 and scanned < MAX_SCAN do
+        local inst = table.remove(stack)
+        scanned = scanned + 1
+
+        local ok, className = pcall(function() return inst.ClassName end)
+        if ok and className then
+            if className == selected then
+                local name = inst.Name
+                local code = ""
+                local fullValue = nil
+                local shouldInclude = true
+
+                if className == "Animation" then
+                    if hasHumanoidAncestor(inst) then
                         shouldInclude = false
                     end
 
-                    code = pureCode
-                    fullValue = pureCode
+                    if shouldInclude then
+                        local okA, rawAnimId = pcall(function() return inst.AnimationId end)
+                        if not okA then rawAnimId = "" end
+                        local pureCode = cleanAnimationId(rawAnimId)
+
+                        if pureCode == "" or pureCode == "0" or pureCode == "nil" then
+                            shouldInclude = false
+                        end
+
+                        if defaultAnimSet[pureCode] then
+                            shouldInclude = false
+                        end
+
+                        code = pureCode
+                        fullValue = pureCode
+                    end
+
+                elseif className == "StringValue" then
+                    local okV, val = pcall(function() return inst.Value end)
+                    if not okV then
+                        shouldInclude = false
+                    else
+                        if val == nil or val == "" or tostring(val):match("^%s*$") then
+                            shouldInclude = false
+                        else
+                            fullValue = tostring(val)
+                            local flat = flattenText(tostring(val))
+                            code = "StringValue: " .. flat
+                        end
+                    end
+
+                else
+                    -- IntValue, NumberValue, BoolValue, ObjectValue, ...
+                    local okV, val = pcall(function() return inst.Value end)
+                    if okV then
+                        fullValue = tostring(val)
+                        code = className .. ": " .. tostring(val)
+                    else
+                        shouldInclude = false
+                    end
                 end
 
-            elseif selectedClass == "Value" then
-                code = "Value: " .. tostring(inst.Value)
-
-            elseif selectedClass == "BoolValue" then
-                code = "BoolValue: " .. tostring(inst.Value)
-
-            elseif selectedClass == "StringValue" then
-                local val = inst.Value
-                if val == nil or val == "" or val:match("^%s*$") then
-                    shouldInclude = false
-                end
                 if shouldInclude then
-                    fullValue = tostring(val)
-                    local flat = flattenText(tostring(val))
-                    code = "StringValue: " .. flat
-                end
-            end
+                    local path = inst:GetFullName()
 
-            if shouldInclude then
-                local path = inst:GetFullName()
-
-                if searchText == ""
-                   or string.find(string.lower(name), searchText, 1, true)
-                   or string.find(string.lower(code), searchText, 1, true)
-                   or string.find(string.lower(path), searchText, 1, true) then
-                    table.insert(allResults, {
-                        name = name,
-                        code = code,
-                        fullValue = fullValue,
-                        path = path
-                    })
+                    if searchText == ""
+                       or string.find(string.lower(name), searchText, 1, true)
+                       or string.find(string.lower(code), searchText, 1, true)
+                       or string.find(string.lower(path), searchText, 1, true) then
+                        table.insert(allResults, {
+                            name = name,
+                            code = code,
+                            fullValue = fullValue,
+                            path = path
+                        })
+                    end
                 end
             end
         end
 
-        for _, child in ipairs(inst:GetChildren()) do
-            scanInstance(child)
+        -- ✅ اضافه کردن فرزندان به stack (با pcall)
+        local ok2, children = pcall(function() return inst:GetChildren() end)
+        if ok2 and children then
+            for _, child in ipairs(children) do
+                table.insert(stack, child)
+            end
         end
     end
 
-    scanInstance(game)
-
-    if #allResults == 0 then
-        local emptyLabel = Instance.new("TextLabel")
-        emptyLabel.Size = UDim2.new(1, -20, 0, 40)
-        emptyLabel.BackgroundTransparency = 1
-        emptyLabel.Text = "❌ No results found"
-        emptyLabel.TextColor3 = Color3.fromRGB(150, 150, 160)
-        emptyLabel.TextSize = 14
-        emptyLabel.Font = Enum.Font.Gotham
-        emptyLabel.Parent = ResultScroll
-    else
-        for i, result in ipairs(allResults) do
-            createResultItem(result.name, result.code, result.fullValue, result.path, i)
-        end
-    end
-
-    ResultScroll.CanvasSize = UDim2.new(0, 0, 0, ResultLayout.AbsoluteContentSize.Y + 10)
+    renderResultsInBatches()
 end
 
 FindBtn.MouseButton1Click:Connect(scanGame)
