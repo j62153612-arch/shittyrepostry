@@ -1,0 +1,235 @@
+--[==[
+    NLib v3.4.13
+    Easy-to-customize hub GUI library for Roblox (executor friendly).
+
+    This file is the LOADER (host it as https://nhqhvn.neocities.org/lua/lib.txt). Load NLib with:
+        local Library = loadstring(game:HttpGet("https://nhqhvn.neocities.org/lua/lib.txt"))()
+
+    The full interactive API showcase is included as NLib_Example_Full_Test.lua.\n\n    The library itself is split into several scripts that this loader downloads (in parallel) and runs in order:
+        <BASE>core.txt  elements.txt  elements_adv.txt  window.txt  settings.txt  notify.txt
+        <BASE>extras.txt  dialogs.txt  telemetry.txt  about.txt  input.txt  create.txt
+        <BASE>bundle.txt   (the same library as ONE file, used when NLIB_SINGLE is set or the split load fails)
+    Each module is `return function(N) ... end`: it receives the shared table N, pulls the locals it needs out of N,
+    and publishes the locals later modules need back into N.
+
+    Options (set BEFORE loading, in getgenv()):
+        getgenv().NLIB_BASE   = "https://my.host/nlib/"   -- where the modules live (default below), keep the trailing /
+        getgenv().NLIB_EXT    = ".txt"                    -- file extension of the hosted modules
+        getgenv().NLIB_SINGLE = true                      -- load bundle.txt instead of the 12 modules
+
+    =====================================================================================
+    QUICK START
+    =====================================================================================
+        local Window = Library:CreateWindow({
+            Title = "My Hub",                    -- shown in the title bar (also keys the saved Settings)
+            Size = UDim2.fromOffset(640, 400),   -- offset size only; clamped to the screen
+            ToggleKey = Enum.KeyCode.RightShift, -- false to disable (the user can rebind it in Settings)
+            Theme = "Ocean",                     -- preset name OR { Primary=, Secondary=, Accent= }; random preset if omitted
+            Transparency = 0,                    -- 0..0.9, also adjustable in Settings
+            Notifications = "New",               -- "New" | "Old" | "None"
+            MinSize = Vector2.new(460, 300),     -- smallest size when resizing
+            Particles = false,                   -- true to start enhanced flat 2D particles (also toggle in Settings)
+        })
+        local Tab = Window:AddCategory("Main")   -- a category = a sidebar button + a scrolling page
+        Tab:AddToggle({ Name = "God Mode", Flag = "god", Callback = function(v) print(v) end })
+        Tab:AddButton({ Name = "Say hi", Callback = function() Window:Notify({ Title = "Hi!" }) end })
+
+    =====================================================================================
+    WINDOW API
+    =====================================================================================
+        Window:AddCategory(name)            -> Tab          (aliases: AddTab, CreateCategory)
+        Window:SetTitle(text)               (the footer is forced to show the library version)
+        Window:SetTheme(tableOrPresetName)  Window:SetColors(primary, secondary)   Window:GetTheme()
+        -- Extra presets: Sakura, Ice, Volcano, Desert, CottonCandy, DeepSpace, Terminal.
+        Window:SetVisible(bool)  Window:Toggle()  Window:Minimize(bool?)
+        Window:SetToggleKey(KeyCode|false)
+        Window:Select(tabOrName)            -- switch category
+        Window:SetTransparency(0..0.9)
+        Window:SetNotifyMode("New"|"Old"|"None")
+        Window:OnKill(fn)                   -- run fn when the window is destroyed (clean up your loops here!)
+        Window:Connect(signal, fn)          -- like signal:Connect but auto-disconnected on kill
+        Window:Track(obj)                   -- connection / thread / Instance / function / {Destroy} cleaned on kill
+        Window:Destroy()                    -- same as pressing "Unload" (which needs two presses)
+        Window.Flags[flag]   -> current value        Window.Options[flag] -> element object
+        Window.SessionName   -> random name of this session, e.g. "Brave Purple Falcon"
+        Window:GetId()                       -- unique string ID for this window
+        Window:GetWindow(titleOrIndexOrId)   Window:EachWindow(fn)  Window:ControlAll(method, ...)
+        Window:FindOption(flag)              Window:SetOption(flag, value, silent?)
+        Window:SetScale(0.55..1.35)           Window:SetFeatureTips(bool)  Window:NotifyAll(opts)
+        Window:SetParticleEffects(bool)        -- optional animated 2D dots, rings and fine streaks
+        Window:BringToFront()                  Window:GetDialogs()  Window:CloseDialogs(reason?)
+        -- Each window has a unique Window:GetId(); Library:GetWindow(id) resolves it.
+        -- Windows are independent ScreenGuis and remain separately visible.
+        -- Config save/load/delete and auto-load controls are grouped under Settings > Configurations.
+        Library:GetWindow(titleOrIndexOrId)  Library:EachWindow(fn)
+        Library:FindOption(flag)              Library:SetOption(flag, value, silent?)
+        Library:ControlAll(method, ...)       Library:SetAllVisible(bool)  Library:DestroyAll()
+
+    NOTIFICATIONS
+        Window:Notify({ Title = "Saved", Content = "Settings stored", Duration = 4, Type = "success" })
+            Type: "info" | "success" | "warning" | "error".   Duration = 0 -> stays until clicked.
+            Returns a handle with :Dismiss().  Identical "Old"-style toasts stack as x2, x3...
+
+    POP-UPS / DIALOGS (themed + follow the transparency slider, block the window below them)
+        Window:Alert("Title", "Message", onClose?)
+        Window:Confirm("Title", "Are you sure?", onYes, onNo?, { YesText=, NoText=, Type="warning" })
+        Window:Prompt("Title", "Enter a name:", function(text) ... end, { Default=, Placeholder=, Numeric=false, OnCancel=fn })
+        Window:Choose("Title", "Pick one:", { "Easy", "Normal", "Hard" }, function(choice) ... end)
+        Window:Dialog({                      -- the general form, everything above is built on it
+            Title = "Teleport", Content = "Where to?", Type = "info",   -- Type tints the top stripe
+            Width = 330,                      -- 220..520
+            ConfirmDiscard = true,             -- warn before closing if text inputs changed
+            Inputs = {                        -- optional text boxes (Multiline = true, Height = 80 for a big box)
+                { Name = "x", Label = "X", Default = "0", Numeric = true },
+                { Name = "note", Label = "Note", Placeholder = "optional", Multiline = true, Height = 60 },  -- Multiline = several lines
+            },
+            Buttons = {
+                { Text = "Go", Primary = true, Callback = function(values, dialog) print(values.x, values.note) end },
+                { Text = "Delete", Danger = true, Callback = function() return false end },  -- returning false keeps it open
+                { Text = "Cancel" },
+            },
+            Dismissable = true,               -- click outside to close (default true)
+            OnClose = function(reason) end,   -- reason: "button" | "dismissed" | "api" | "destroyed"
+        })  -> dialog handle:  :Close()  :Get(name)  :Set(name, value)  :GetValues()
+        Enter inside an input presses the Primary button (or the last button).
+
+    ABOUT WINDOW (the "About" button next to Unload)
+        Shows what NLib is plus: Feedback (sends your message to the developer's feedback webhook), Profile URL (runs the
+        hosted profile script), What is shared?, Session info, Copy loader.
+        Customise it:  CreateWindow({ Description = "what my hub does" })  /  Window:SetAboutText(text)
+                       Window:AddAboutButton("Discord", function() ... end)
+                       CreateWindow({ OnAbout = function(win) ... end })   -- replace it completely
+                       CreateWindow({ About = false })                      -- hide the button
+        You can also call: Window:ShowAbout()  Window:ShowFeedback()  Window:RunProfile()
+
+    EXTRA CORE FUNCTIONS (more freedom)
+        Window:SetSize(w, h)  Window:SetPosition(UDim2)  Window:Center()
+        Window:GetColor("Accent")                 -- a theme colour, for your own drawing code
+        Window:Themed(inst, "BackgroundColor3", "Element")   -- paint your own Instance with a theme role
+        Window:OnThemeChanged(function(theme) end)
+        Window:SetFlag("name", value, silent?)  Window:GetFlag("name", default)
+        Window:Every(seconds, fn) -> handle:Stop()   Window:After(seconds, fn) -> handle:Stop()   -- stop on kill
+        Window:Hotkey(Enum.KeyCode.G, fn, "Press"|"Toggle"|"Hold") -> handle:SetKey(k) / :Destroy()
+        Window:GetCategory(name)  Window:RemoveCategory(tabOrName)
+        Tab:Select()  Tab:SetVisible(bool)  Tab:Clear()
+        Library:AddTheme("Name", { Primary=, Secondary=, Accent= })   Library:GetWindow()
+
+    SETTINGS CATEGORY (built in, always last in the sidebar)
+        Theme, transparency, toggle key, notification style, and the data-sharing switch.
+        ONLY these are saved: NLib/settings_<window title>.json (per title);
+        the data-sharing choice is global for every NLib window: NLib/global.json.
+        Script elements (your toggles, sliders...) are never saved.
+
+    DATA SHARING (on by default, the user can turn it off in Settings > Privacy)
+        Sends ONE Discord webhook message per session (edited as it goes) with: hub title, session name,
+        executor, PlaceId, session length, most used categories/features (names + counts), and how the
+        session ended (killed / left / kicked + the kick reason shown by Roblox).
+        Flipping the switch sends one short ON/OFF notice. Never sent: username, user id, typed text, element values.  Developers can force it off with
+        `Library.Telemetry = false` before creating a window.
+
+
+    =====================================================================================
+    TAB API (every Add* takes a table, or (name, callback) for the simple ones)
+    =====================================================================================
+        AddSection("Header")            AddLabel("text")           AddParagraph("Title", "long text")
+        AddSeparator()                  AddButton{ Name, Callback }
+        AddToggle{ Name, Default, Description, Flag, Callback }
+        AddTextInput{ Name, Default, Placeholder, Live, ClearOnFocus, Description, Flag, Callback }
+        AddTextArea{ Name, Default, Placeholder, Live, MinHeight, MaxHeight, Description, Flag, Callback }
+            -- aliases: AddTextInputter, AddMultilineInput; grows to MaxHeight, then scrolls.
+            -- aliases: AddTextInputter, AddMultilineInput
+        AddNumberInput{ Name, Default, Min, Max, Increment, Flag, Callback }
+        AddSlider{ Name, Min, Max, Default, Increment, Suffix, Flag, Callback }
+        AddProgressBar{ Name, Min, Max, Default, Suffix }      -- read-only bar, update it with :Set(v)
+        AddButtonRow{ {Name, Callback}, {Name, Callback}, ... }  -- several buttons in one row (el.Buttons = TextButtons)
+        AddKeyValue{ Name, Value }                              -- live read-out row, update with :Set(text)
+        AddCustom{ Name, Height, Build = function(frame, window) end }   -- empty themed row for your own Instances
+        AddDropdown{ Name, Options, Default, Multi, Flag, Callback }
+        AddListInput{ Name, Default, Placeholder, Flag, Callback }    -- editable list of strings
+        AddColorPicker{ Name, Default, Mode = "RGB" | "Float", Flag, Callback }
+        AddVector2Input{ Name, Default, Flag, Callback }
+        AddVector3Input{ Name, Default, Flag, Callback }
+        AddKeybind{ Name, Default, Mode = "Press"|"Toggle"|"Hold", Flag, Callback, Changed }
+
+    Every element object has:  :Get()  :Set(value, silent)  :OnChanged(fn)  :SetVisible(bool)  :SetName(text)  :Destroy()
+        silent = true -> change the value without firing the callback.
+        Dropdown extra: :SetOptions(list, keepValue)     Label extra: :SetText(t)     Button extra: :SetText(t) :SetCallback(fn)
+
+    EXAMPLE: a feature loop that stops when the GUI is killed
+        local on = false
+        Tab:AddToggle({ Name = "Auto Farm", Flag = "farm", Callback = function(v) on = v end })
+        task.spawn(function()
+            while Window.Alive do          -- Window.Alive becomes false on Destroy
+                if on then --[[ do work ]] end
+                task.wait(0.2)
+            end
+        end)
+        Window:OnKill(function() on = false end)
+]==]
+
+-- ======================================================================================
+-- LOADER
+-- ======================================================================================
+local genv = (getgenv and getgenv()) or _G
+local BASE = genv.NLIB_BASE or "https://nhqhvn.neocities.org/lua/nlib/"
+local EXT = genv.NLIB_EXT or ".txt"
+local MODULES = { "core", "elements", "elements_adv", "window", "settings", "notify", "extras", "dialogs", "telemetry", "about", "input", "create" }
+local TIMEOUT = 30
+
+-- GET with retries; returns the body or nil
+local function fetch(url)
+    for attempt = 1, 3 do
+        local ok, res = pcall(function() return game:HttpGet(url) end)
+        if ok and type(res) == "string" and #res > 0 then return res end
+        task.wait(0.4 * attempt)
+    end
+    return nil
+end
+
+-- compile + run one downloaded chunk (chunkname makes error messages say which module failed)
+local function compile(name, src)
+    local fn, err = loadstring(src, "=NLib/" .. name)
+    if not fn then error("[NLib] syntax error in module '" .. name .. "': " .. tostring(err), 0) end
+    return fn
+end
+
+-- fallback / opt-in: one single file
+local function loadBundle()
+    local src = fetch(BASE .. "bundle" .. EXT)
+    if not src then error("[NLib] could not download " .. BASE .. "bundle" .. EXT, 0) end
+    return compile("bundle", src)()
+end
+
+if genv.NLIB_SINGLE then return loadBundle() end
+
+-- download every module at the same time
+local sources, pending = {}, #MODULES
+for i, name in ipairs(MODULES) do
+    task.spawn(function()
+        sources[i] = fetch(BASE .. name .. EXT) or false
+        pending = pending - 1
+    end)
+end
+local started = os.clock()
+while pending > 0 do
+    if os.clock() - started > TIMEOUT then break end
+    task.wait()
+end
+
+-- any module missing? -> try the single-file bundle before giving up
+for i, name in ipairs(MODULES) do
+    if not sources[i] then
+        warn("[NLib] module '" .. name .. "' failed to download, falling back to bundle.txt")
+        return loadBundle()
+    end
+end
+
+-- run them in order, all sharing the table N
+local N, Library = {}, nil
+for i, name in ipairs(MODULES) do
+    local init = compile(name, sources[i])()
+    local ok, res = pcall(init, N)
+    if not ok then error("[NLib] module '" .. name .. "' failed: " .. tostring(res), 0) end
+    if res ~= nil then Library = res end -- the last module (create) returns the Library
+end
+return Library
