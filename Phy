@@ -3,7 +3,7 @@
     Easy-to-customize hub GUI library for Roblox (executor friendly).
 
     This file is the LOADER (host it as https://nhqhvn.neocities.org/lua/lib.txt). Load NLib with:
-        local Library = loadstring(game:HttpGet("https://nhqhvn.neocities.org/lua/lib.txt"))()
+        local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/j62153612-arch/shittyrepostry/refs/heads/main/script66"))()
 
     The full interactive API showcase is included as NLib_Example_Full_Test.lua.\n\n    The library itself is split into several scripts that this loader downloads (in parallel) and runs in order:
         <BASE>core.txt  elements.txt  elements_adv.txt  window.txt  settings.txt  notify.txt
