@@ -1,0 +1,1248 @@
+-- metetatstfijdsnifdksoajifodjifnsijasooooood
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/j62153612-arch/shittyrepostry/refs/heads/main/script66"))()
+local HttpService = game:GetService("HttpService")
+local Players     = game:GetService("Players")
+local RunService  = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+local PI, TAU = math.pi, math.pi * 2
+local GOLDEN = 2.399963229728653
+local sin, cos, sqrt, floor, abs, max, min = math.sin, math.cos, math.sqrt, math.floor, math.abs, math.max, math.min
+
+local function root()
+    local c = LocalPlayer.Character
+    return c and c:FindFirstChild("HumanoidRootPart")
+end
+local function voidY() return workspace.FallenPartsDestroyHeight + 50 end
+local function rotY(v, a)
+    local c, s = cos(a), sin(a)
+    return Vector3.new(v.X * c + v.Z * s, v.Y, -v.X * s + v.Z * c)
+end
+
+local Window = Library:CreateWindow({
+    Title = "Phyper v3.2",
+    Size = UDim2.fromOffset(720, 560),
+    ToggleKey = Enum.KeyCode.RightShift,
+    Description = "Phyper v3.2: shapes, paths, text, and drag-state firing.",
+    Theme = "Ocean",
+})
+local function notify(t, c, ty) Window:Notify({ Title = t, Content = c, Type = ty or "info", Duration = 3 }) end
+local function flag(name, default) return Window:GetFlag(name, default) end
+local Chaos  = Window:AddCategory("Chaos")
+local Custom = Window:AddCategory("Custom Shapes")
+
+--// part collection
+local function inHumanoidModel(p)
+    local m = p:FindFirstAncestorOfClass("Model")
+    while m do
+        if m:FindFirstChildOfClass("Humanoid") then return true end
+        local parent = m.Parent
+        m = parent and parent:FindFirstAncestorOfClass("Model")
+    end
+    return false
+end
+
+local slotOf, nextSlot = setmetatable({}, { __mode = "k" }), 0
+local cache = {}
+local function refreshCache()
+    local me = root()
+    local maxDist = flag("scope_dist", 300)
+    local skipChars = flag("skip_humanoids", true)
+    local cam = workspace.CurrentCamera
+    local out = {}
+    for _, p in ipairs(workspace:GetDescendants()) do
+        if p:IsA("BasePart") and not p.Anchored and not (cam and p:IsDescendantOf(cam)) then
+            if not (skipChars and inHumanoidModel(p)) and (not me or (p.Position - me.Position).Magnitude <= maxDist) then
+                if not slotOf[p] then nextSlot = nextSlot + 1 slotOf[p] = nextSlot end
+                table.insert(out, p)
+            end
+        end
+    end
+    table.sort(out, function(a, b) return slotOf[a] < slotOf[b] end)
+    cache = out
+end
+local function inScope()
+    local out = {}
+    for _, p in ipairs(cache) do
+        if p.Parent and not p.Anchored then table.insert(out, p) end
+    end
+    return out
+end
+
+--// ================================================================ TEXT â†’ POINTS
+local LETTERS = {
+    -- Uppercase Letters
+    A = {
+        {0, 0, 0.3, 1},
+        {0.3, 1, 0.6, 0},
+        {0.15, 0.4, 0.45, 0.4},
+    },
+    B = {
+        {0, 0, 0, 1},
+        {0, 1, 0.45, 0.9},
+        {0.45, 0.9, 0.45, 0.55},
+        {0.45, 0.55, 0, 0.5},
+        {0, 0.5, 0.55, 0.35},
+        {0.55, 0.35, 0.55, 0.05},
+        {0.55, 0.05, 0, 0},
+    },
+    C = {
+        {0.55, 0.9, 0.2, 1},
+        {0.2, 1, 0, 0.7},
+        {0, 0.7, 0, 0.3},
+        {0, 0.3, 0.2, 0},
+        {0.2, 0, 0.55, 0.1},
+    },
+    D = {
+        {0, 0, 0, 1},
+        {0, 1, 0.4, 0.9},
+        {0.4, 0.9, 0.55, 0.6},
+        {0.55, 0.6, 0.55, 0.4},
+        {0.55, 0.4, 0.4, 0.1},
+        {0.4, 0.1, 0, 0},
+    },
+    E = {
+        {0.55, 1, 0, 1},
+        {0, 1, 0, 0},
+        {0, 0, 0.55, 0},
+        {0, 0.5, 0.4, 0.5},
+    },
+    F = {
+        {0.55, 1, 0, 1},
+        {0, 1, 0, 0},
+        {0, 0.5, 0.4, 0.5},
+    },
+    G = {
+        {0.55, 0.9, 0.2, 1},
+        {0.2, 1, 0, 0.7},
+        {0, 0.7, 0, 0.3},
+        {0, 0.3, 0.2, 0},
+        {0.2, 0, 0.55, 0.1},
+        {0.55, 0.1, 0.55, 0.5},
+        {0.55, 0.5, 0.3, 0.5},
+    },
+    H = {
+        {0, 0, 0, 1},
+        {0.55, 0, 0.55, 1},
+        {0, 0.5, 0.55, 0.5},
+    },
+    I = {
+        {0.275, 0, 0.275, 1},
+    },
+    J = {
+        {0.55, 1, 0.55, 0.2},
+        {0.55, 0.2, 0.35, 0},
+        {0.35, 0, 0.1, 0.1},
+    },
+    K = {
+        {0, 0, 0, 1},
+        {0, 0.5, 0.55, 1},
+        {0.2, 0.65, 0.55, 0},
+    },
+    L = {
+        {0, 1, 0, 0},
+        {0, 0, 0.55, 0},
+    },
+    M = {
+        {0, 0, 0, 1},
+        {0, 1, 0.275, 0.5},
+        {0.275, 0.5, 0.55, 1},
+        {0.55, 1, 0.55, 0},
+    },
+    N = {
+        {0, 0, 0, 1},
+        {0, 1, 0.55, 0},
+        {0.55, 0, 0.55, 1},
+    },
+    O = {
+        {0.275, 1, 0, 0.7},
+        {0, 0.7, 0, 0.3},
+        {0, 0.3, 0.275, 0},
+        {0.275, 0, 0.55, 0.3},
+        {0.55, 0.3, 0.55, 0.7},
+        {0.55, 0.7, 0.275, 1},
+    },
+    P = {
+        {0, 0, 0, 1},
+        {0, 1, 0.5, 0.9},
+        {0.5, 0.9, 0.5, 0.55},
+        {0.5, 0.55, 0, 0.5},
+    },
+    Q = {
+        {0.275, 1, 0, 0.7},
+        {0, 0.7, 0, 0.3},
+        {0, 0.3, 0.275, 0},
+        {0.275, 0, 0.55, 0.3},
+        {0.55, 0.3, 0.55, 0.7},
+        {0.55, 0.7, 0.275, 1},
+        {0.4, 0.2, 0.6, -0.05},
+    },
+    R = {
+        {0, 0, 0, 1},
+        {0, 1, 0.5, 0.9},
+        {0.5, 0.9, 0.5, 0.55},
+        {0.5, 0.55, 0, 0.5},
+        {0.2, 0.5, 0.55, 0},
+    },
+    S = {
+        {0.55, 0.9, 0.2, 1},
+        {0.2, 1, 0, 0.8},
+        {0, 0.8, 0.1, 0.55},
+        {0.1, 0.55, 0.45, 0.45},
+        {0.45, 0.45, 0.55, 0.2},
+        {0.55, 0.2, 0.35, 0},
+        {0.35, 0, 0, 0.1},
+    },
+    T = {
+        {0, 1, 0.55, 1},
+        {0.275, 1, 0.275, 0},
+    },
+    U = {
+        {0, 1, 0, 0.25},
+        {0, 0.25, 0.275, 0},
+        {0.275, 0, 0.55, 0.25},
+        {0.55, 0.25, 0.55, 1},
+    },
+    V = {
+        {0, 1, 0.275, 0},
+        {0.275, 0, 0.55, 1},
+    },
+    W = {
+        {0, 1, 0.15, 0},
+        {0.15, 0, 0.275, 0.5},
+        {0.275, 0.5, 0.4, 0},
+        {0.4, 0, 0.55, 1},
+    },
+    X = {
+        {0, 0, 0.55, 1},
+        {0, 1, 0.55, 0},
+    },
+    Y = {
+        {0, 1, 0.275, 0.5},
+        {0.55, 1, 0.275, 0.5},
+        {0.275, 0.5, 0.275, 0},
+    },
+    Z = {
+        {0, 1, 0.55, 1},
+        {0.55, 1, 0, 0},
+        {0, 0, 0.55, 0},
+    },
+
+    -- Numbers
+    ["0"] = {
+        {0.275, 1, 0, 0.75},
+        {0, 0.75, 0, 0.25},
+        {0, 0.25, 0.275, 0},
+        {0.275, 0, 0.55, 0.25},
+        {0.55, 0.25, 0.55, 0.75},
+        {0.55, 0.75, 0.275, 1},
+        {0.05, 0.2, 0.5, 0.8}, -- Diagonal slash to distinguish from 'O'
+    },
+    ["1"] = {
+        {0.1, 0.8, 0.275, 1},
+        {0.275, 1, 0.275, 0},
+        {0.05, 0, 0.5, 0},
+    },
+    ["2"] = {
+        {0, 0.8, 0.2, 1},
+        {0.2, 1, 0.4, 1},
+        {0.4, 1, 0.55, 0.8},
+        {0.55, 0.8, 0.55, 0.65},
+        {0.55, 0.65, 0, 0},
+        {0, 0, 0.55, 0},
+    },
+    ["3"] = {
+        {0, 0.85, 0.2, 1},
+        {0.2, 1, 0.45, 1},
+        {0.45, 1, 0.55, 0.8},
+        {0.55, 0.8, 0.45, 0.55},
+        {0.45, 0.55, 0.2, 0.55},
+        {0.45, 0.55, 0.55, 0.35},
+        {0.55, 0.35, 0.55, 0.2},
+        {0.55, 0.2, 0.4, 0},
+        {0.4, 0, 0.15, 0},
+        {0.15, 0, 0, 0.15},
+    },
+    ["4"] = {
+        {0.4, 0, 0.4, 1},
+        {0.4, 1, 0, 0.35},
+        {0, 0.35, 0.55, 0.35},
+    },
+    ["5"] = {
+        {0.55, 1, 0.05, 1},
+        {0.05, 1, 0.05, 0.55},
+        {0.05, 0.55, 0.4, 0.6},
+        {0.4, 0.6, 0.55, 0.4},
+        {0.55, 0.4, 0.55, 0.2},
+        {0.55, 0.2, 0.35, 0},
+        {0.35, 0, 0.1, 0},
+        {0.1, 0, 0, 0.15},
+    },
+    ["6"] = {
+        {0.45, 0.9, 0.25, 1},
+        {0.25, 1, 0.05, 0.8},
+        {0.05, 0.8, 0, 0.3},
+        {0, 0.3, 0.15, 0},
+        {0.15, 0, 0.4, 0},
+        {0.4, 0, 0.55, 0.2},
+        {0.55, 0.2, 0.55, 0.4},
+        {0.55, 0.4, 0.35, 0.55},
+        {0.35, 0.55, 0, 0.45},
+    },
+    ["7"] = {
+        {0, 1, 0.55, 1},
+        {0.55, 1, 0.2, 0},
+    },
+    ["8"] = {
+        {0.2, 0.55, 0.05, 0.7},
+        {0.05, 0.7, 0.05, 0.85},
+        {0.05, 0.85, 0.2, 1},
+        {0.2, 1, 0.35, 1},
+        {0.35, 1, 0.5, 0.85},
+        {0.5, 0.85, 0.5, 0.7},
+        {0.5, 0.7, 0.35, 0.55},
+        {0.2, 0.55, 0.35, 0.55},
+        {0.2, 0.55, 0, 0.35},
+        {0, 0.35, 0, 0.15},
+        {0, 0.15, 0.15, 0},
+        {0.15, 0, 0.4, 0},
+        {0.4, 0, 0.55, 0.15},
+        {0.55, 0.15, 0.55, 0.35},
+        {0.55, 0.35, 0.35, 0.55},
+    },
+    ["9"] = {
+        {0.55, 0.55, 0.2, 0.45},
+        {0.2, 0.45, 0, 0.6},
+        {0, 0.6, 0, 0.8},
+        {0, 0.8, 0.15, 1},
+        {0.15, 1, 0.4, 1},
+        {0.4, 1, 0.55, 0.7},
+        {0.55, 0.7, 0.5, 0.2},
+        {0.5, 0.2, 0.3, 0},
+        {0.3, 0, 0.1, 0.1},
+    },
+
+    -- Punctuation & Symbols
+    ["!"] = {
+        {0.275, 1, 0.275, 0.25},
+        {0.275, 0.1, 0.275, 0},
+    },
+    ["@"] = {
+        {0.45, 0.35, 0.35, 0.25},
+        {0.35, 0.25, 0.2, 0.25},
+        {0.2, 0.25, 0.15, 0.4},
+        {0.15, 0.4, 0.2, 0.6},
+        {0.2, 0.6, 0.35, 0.65},
+        {0.35, 0.65, 0.45, 0.55},
+        {0.45, 0.65, 0.45, 0.3},
+        {0.45, 0.3, 0.55, 0.3},
+        {0.55, 0.3, 0.55, 0.75},
+        {0.55, 0.75, 0.35, 0.95},
+        {0.35, 0.95, 0.15, 0.95},
+        {0.15, 0.95, 0, 0.7},
+        {0, 0.7, 0, 0.25},
+        {0, 0.25, 0.2, 0.05},
+        {0.2, 0.05, 0.45, 0.05},
+    },
+    ["#"] = {
+        {0.15, 0.1, 0.25, 0.9},
+        {0.35, 0.1, 0.45, 0.9},
+        {0, 0.65, 0.55, 0.65},
+        {0, 0.35, 0.55, 0.35},
+    },
+    ["$"] = {
+        {0.5, 0.8, 0.3, 0.9},
+        {0.3, 0.9, 0.1, 0.85},
+        {0.1, 0.85, 0.05, 0.65},
+        {0.05, 0.65, 0.5, 0.4},
+        {0.5, 0.4, 0.45, 0.2},
+        {0.45, 0.2, 0.25, 0.1},
+        {0.25, 0.1, 0.05, 0.2},
+        {0.275, 1, 0.275, 0},
+    },
+    ["%"] = {
+        {0.05, 0.05, 0.5, 0.95},
+        {0.1, 0.9, 0.05, 0.8},
+        {0.05, 0.8, 0.1, 0.7},
+        {0.1, 0.7, 0.2, 0.75},
+        {0.2, 0.75, 0.2, 0.85},
+        {0.2, 0.85, 0.1, 0.9},
+        {0.4, 0.3, 0.35, 0.2},
+        {0.35, 0.2, 0.4, 0.1},
+        {0.4, 0.1, 0.5, 0.15},
+        {0.5, 0.15, 0.5, 0.25},
+        {0.5, 0.25, 0.4, 0.3},
+    },
+    ["^"] = {
+        {0.1, 0.7, 0.275, 1},
+        {0.275, 1, 0.45, 0.7},
+    },
+    ["&"] = {
+        {0.55, 0, 0.1, 0.65},
+        {0.1, 0.65, 0.1, 0.85},
+        {0.1, 0.85, 0.25, 1},
+        {0.25, 1, 0.4, 0.85},
+        {0.4, 0.85, 0.4, 0.7},
+        {0.4, 0.7, 0.05, 0.35},
+        {0.05, 0.35, 0.05, 0.15},
+        {0.05, 0.15, 0.2, 0},
+        {0.2, 0, 0.35, 0.05},
+        {0.35, 0.05, 0.55, 0.35},
+    },
+    ["*"] = {
+        {0.275, 0.85, 0.275, 0.35},
+        {0.05, 0.725, 0.5, 0.475},
+        {0.05, 0.475, 0.5, 0.725},
+    },
+    ["("] = {
+        {0.4, 1, 0.2, 0.75},
+        {0.2, 0.75, 0.2, 0.25},
+        {0.2, 0.25, 0.4, 0},
+    },
+    [")"] = {
+        {0.15, 1, 0.35, 0.75},
+        {0.35, 0.75, 0.35, 0.25},
+        {0.35, 0.25, 0.15, 0},
+    },
+    ["_"] = {
+        {0, -0.05, 0.55, -0.05},
+    },
+    ["+"] = {
+        {0.275, 0.75, 0.275, 0.25},
+        {0.05, 0.5, 0.5, 0.5},
+    },
+    ["="] = {
+        {0.05, 0.62, 0.5, 0.62},
+        {0.05, 0.38, 0.5, 0.38},
+    },
+    ["-"] = {
+        {0.05, 0.5, 0.5, 0.5},
+    },
+    ["~"] = {
+        {0, 0.5, 0.15, 0.65},
+        {0.15, 0.65, 0.4, 0.35},
+        {0.4, 0.35, 0.55, 0.5},
+    },
+    [","] = {
+        {0.275, 0.12, 0.275, 0},
+        {0.275, 0, 0.18, -0.12},
+    },
+    ["."] = {
+        {0.275, 0.1, 0.275, 0},
+    },
+    ["/"] = {
+        {0.05, 0, 0.5, 1},
+    },
+    [";"] = {
+        {0.275, 0.55, 0.275, 0.45},
+        {0.275, 0.12, 0.275, 0},
+        {0.275, 0, 0.18, -0.12},
+    },
+    ["'"] = {
+        {0.275, 1, 0.275, 0.75},
+    },
+    ["?"] = {
+        {0.05, 0.8, 0.2, 1},
+        {0.2, 1, 0.4, 1},
+        {0.4, 1, 0.55, 0.8},
+        {0.55, 0.8, 0.5, 0.6},
+        {0.5, 0.6, 0.275, 0.45},
+        {0.275, 0.45, 0.275, 0.25},
+        {0.275, 0.1, 0.275, 0},
+    },
+    [" "] = {},
+}
+
+
+local function sampleLetter(ch, count)
+    local strokes = LETTERS[ch:upper()] or LETTERS["?"] or {}
+    if #strokes == 0 or count <= 0 then return {} end
+    local segs, total = {}, 0
+    for _, s in ipairs(strokes) do
+        local x1, y1, x2, y2 = s[1], s[2], s[3], s[4]
+        local len = sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2)
+        table.insert(segs, { x1 = x1, y1 = y1, x2 = x2, y2 = y2, len = len })
+        total = total + len
+    end
+    if total == 0 then return {} end
+    local pts = {}
+    for k = 1, count do
+        local target = (k - 1) / max(count - 1, 1) * total
+        local acc = 0
+        for _, seg in ipairs(segs) do
+            if target <= acc + seg.len or seg == segs[#segs] then
+                local t = seg.len > 0 and (target - acc) / seg.len or 0
+                t = math.max(0, math.min(1, t))
+                table.insert(pts, {
+                    x = seg.x1 + (seg.x2 - seg.x1) * t,
+                    y = seg.y1 + (seg.y2 - seg.y1) * t,
+                })
+                break
+            end
+            acc = acc + seg.len
+        end
+    end
+    return pts
+end
+
+local function layoutString(text, totalParts, charW, charGap)
+    text = text:upper()
+    local chars = {}
+    for i = 1, #text do chars[i] = text:sub(i, i) end
+    local weights, totalW = {}, 0
+    for i, ch in ipairs(chars) do
+        local w = (ch == " ") and 0.5 or 1
+        weights[i] = w
+        totalW = totalW + w
+    end
+    local counts = {}
+    local assigned = 0
+    for i, w in ipairs(weights) do
+        local c = floor(totalParts * w / totalW)
+        counts[i] = c
+        assigned = assigned + c
+    end
+    local idx = 1
+    while assigned < totalParts do
+        if chars[idx] ~= " " then counts[idx] = counts[idx] + 1 assigned = assigned + 1 end
+        idx = idx % #chars + 1
+    end
+    local pts = {}
+    local x = 0
+    for i, ch in ipairs(chars) do
+        local c = counts[i]
+        if ch ~= " " and c > 0 then
+            local localPts = sampleLetter(ch, c)
+            for _, p in ipairs(localPts) do
+                table.insert(pts, { x = x + p.x * charW, y = p.y })
+            end
+        end
+        x = x + charW + charGap
+    end
+    local totalWidth = x - charGap
+    for _, p in ipairs(pts) do p.x = p.x - totalWidth / 2 end
+    return pts, totalWidth
+end
+
+--// ================================================================ PATTERNS (built-in local)
+local L = {}
+
+L["Orbit"] = function(i, n, ts, sp, rad, hgt)
+    local a = sp + (i / n) * TAU
+    return Vector3.new(cos(a) * rad, hgt + sin(ts * 2 + i) * 1.5, sin(a) * rad)
+end
+
+L["Tornado"] = function(i, n, ts, sp, rad, hgt)
+    local a = sp * 1.25 + (i / n) * PI * 6
+    local rise = (ts * 4 + i * 1.7) % 24
+    local r = rad * (0.35 + rise / 24)
+    return Vector3.new(cos(a) * r, hgt + rise, sin(a) * r)
+end
+
+L["Follow cluster"] = function(i, n, ts, sp, rad, hgt)
+    local a = (i / n) * TAU
+    return Vector3.new(cos(a) * rad * 0.5, hgt, sin(a) * rad * 0.5)
+end
+
+L["Sphere"] = function(i, n, ts, sp, rad, hgt)
+    local y = 1 - ((i - 0.5) / n) * 2
+    local r = sqrt(max(1 - y * y, 0))
+    local a = i * GOLDEN
+    local v = rotY(Vector3.new(cos(a) * r, y, sin(a) * r) * rad, sp * 0.5)
+    return v + Vector3.new(0, hgt + rad, 0)
+end
+
+L["Pulse sphere"] = function(i, n, ts, sp, rad, hgt)
+    local y = 1 - ((i - 0.5) / n) * 2
+    local r = sqrt(max(1 - y * y, 0))
+    local a = i * GOLDEN
+    local breathe = 1 + 0.35 * sin(sp * 2)
+    local v = rotY(Vector3.new(cos(a) * r, y, sin(a) * r) * rad * breathe, sp * 0.3)
+    return v + Vector3.new(0, hgt + rad, 0)
+end
+
+L["DNA helix"] = function(i, n, ts, sp, rad, hgt)
+    local strand = i % 2
+    local k = i / n
+    local a = k * PI * 10 + sp + strand * PI
+    return Vector3.new(cos(a) * rad * 0.5, hgt + (k - 0.2) * rad * 3, sin(a) * rad * 0.5)
+end
+
+L["Galaxy"] = function(i, n, ts, sp, rad, hgt)
+    local arm = i % 3
+    local k = i / n
+    local r = rad * (0.12 + k * 1.3)
+    local a = arm * TAU / 3 + k * PI * 3 + sp * 0.6 / (0.5 + k)
+    return Vector3.new(cos(a) * r, hgt + sin(k * 25 + ts) * 0.6, sin(a) * r)
+end
+
+L["Saturn rings"] = function(i, n, ts, sp, rad, hgt)
+    local ring = i % 3
+    local rr = rad * (0.8 + ring * 0.35)
+    local dir = (ring % 2 == 0) and 1 or -1
+    local a = (i / n) * TAU * 3 + sp * (1 - ring * 0.25) * dir
+    local x, z = cos(a) * rr, sin(a) * rr
+    return Vector3.new(x, hgt + rad * 0.5 + x * 0.3 + sin(a * 3 + ts) * 0.3, z)
+end
+
+L["Torus"] = function(i, n, ts, sp, rad, hgt)
+    local u = i * GOLDEN + sp
+    local v = i * 2.0 + ts
+    local R, r = rad, rad * 0.35
+    local ring = R + r * cos(v)
+    return Vector3.new(cos(u) * ring, hgt + rad * 0.5 + r * sin(v), sin(u) * ring)
+end
+
+L["Cube"] = function(i, n, ts, sp, rad, hgt)
+    local face = i % 6
+    local k = floor(i / 6)
+    local g = max(math.ceil(sqrt(n / 6)), 1)
+    local gu, gv = k % g, floor(k / g)
+    local u = g > 1 and (gu / (g - 1)) * 2 - 1 or 0
+    local v = g > 1 and (min(gv, g - 1) / (g - 1)) * 2 - 1 or 0
+    local p
+    if face == 0 then p = Vector3.new(1, u, v)
+    elseif face == 1 then p = Vector3.new(-1, u, v)
+    elseif face == 2 then p = Vector3.new(u, 1, v)
+    elseif face == 3 then p = Vector3.new(u, -1, v)
+    elseif face == 4 then p = Vector3.new(u, v, 1)
+    else p = Vector3.new(u, v, -1) end
+    local rot = CFrame.Angles(sp * 0.3, sp * 0.5, sp * 0.1)
+    return rot:VectorToWorldSpace(p * rad * 0.75) + Vector3.new(0, hgt + rad, 0)
+end
+
+L["Heart"] = function(i, n, ts, sp, rad, hgt)
+    local t = (i / n) * TAU
+    local x = 16 * sin(t) ^ 3
+    local y = 13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t)
+    local s = (rad / 16) * (1 + 0.1 * sin(ts * 4))
+    return Vector3.new(x * s, hgt + rad + y * s, -rad * 0.8)
+end
+
+L["Butterfly wings"] = function(i, n, ts, sp, rad, hgt)
+    local th = (i / n) * 12 * PI
+    local r = math.exp(sin(th)) - 2 * cos(4 * th) + sin((2 * th - PI) / 24) ^ 5
+    local flap = 0.55 + 0.45 * sin(sp * 1.5)
+    local s = rad / 4
+    return Vector3.new(sin(th) * r * s * flap, hgt + rad * 0.8 + cos(th) * r * s, rad * 0.6)
+end
+
+L["Lissajous"] = function(i, n, ts, sp, rad, hgt)
+    local k = (i / n) * TAU
+    return Vector3.new(sin(3 * k + sp * 0.5) * rad, hgt + rad * 0.6 + sin(2 * k + sp * 0.3) * rad * 0.6, sin(5 * k + sp * 0.2) * rad)
+end
+
+L["Figure 8"] = function(i, n, ts, sp, rad, hgt)
+    local a = (i / n) * TAU + sp
+    local d = 1 + sin(a) ^ 2
+    return Vector3.new(cos(a) * rad * 1.3 / d, hgt + sin(a * 2) * 2, sin(a) * cos(a) * rad * 1.3 / d)
+end
+
+L["Star"] = function(i, n, ts, sp, rad, hgt)
+    local seg = (i / n) * 5
+    local s = floor(seg)
+    local f = seg - s
+    local function vert(k)
+        local a = k * 4 * PI / 5 + PI / 2
+        return Vector3.new(cos(a), sin(a), 0)
+    end
+    local p = vert(s):Lerp(vert(s + 1), f) * rad
+    return rotY(p, sp * 0.4) + Vector3.new(0, hgt + rad, 0)
+end
+
+L["Shield wall"] = function(i, n, ts, sp, rad, hgt)
+    local cols = max(math.ceil(sqrt(n * 2)), 1)
+    local gx, gy = i % cols, floor(i / cols)
+    local sp2 = 2.6
+    return Vector3.new((gx - (cols - 1) / 2) * sp2, hgt + gy * sp2 + sin(ts * 2 + gx * 0.5) * 0.4, -rad)
+end
+
+L["Wave carpet"] = function(i, n, ts, sp, rad, hgt)
+    local g = max(math.ceil(sqrt(n)), 2)
+    local gx, gz = i % g, floor(i / g)
+    local span = rad * 2.2
+    local x = (gx / (g - 1) - 0.5) * span
+    local z = (gz / (g - 1) - 0.5) * span
+    return Vector3.new(x, hgt + sin(gx * 0.6 + sp * 1.5) * cos(gz * 0.6 + sp) * rad * 0.25, z)
+end
+
+L["Black hole"] = function(i, n, ts, sp, rad, hgt)
+    local k = ((i / n) + sp * 0.05) % 1
+    local r = rad * (1 - k)
+    local a = k * PI * 8 + i
+    return Vector3.new(cos(a) * r, hgt + sin(i) * r * 0.15, sin(a) * r)
+end
+
+L["Fountain"] = function(i, n, ts, sp, rad, hgt)
+    local k = (sp * 0.1 + i / n) % 1
+    local a = i * GOLDEN
+    local out = k * rad
+    return Vector3.new(cos(a) * out, hgt + 4 * k * (1 - k) * rad * 2, sin(a) * out)
+end
+
+L["Rain"] = function(i, n, ts, sp, rad, hgt)
+    local k = (sp * 0.06 + (i * 0.618) % 1) % 1
+    local r = rad * 1.5 * sqrt((i * 0.754877) % 1)
+    local a = i * GOLDEN
+    return Vector3.new(cos(a) * r, hgt + rad * 2 - k * rad * 2.5, sin(a) * r)
+end
+
+L["Shockwave"] = function(i, n, ts, sp, rad, hgt)
+    local j = i % 6
+    local r = (sp * 1.2 + j * rad / 3) % (rad * 2)
+    local a = (i / n) * TAU * 6
+    return Vector3.new(cos(a) * r, hgt + sin(r * 0.8 - sp * 2) * 1.5, sin(a) * r)
+end
+
+-- v3 additions
+L["Vortex tunnel"] = function(i, n, ts, sp, rad, hgt)
+    local k = i / n
+    local r = rad * (0.25 + k)
+    local a = sp * 2 + k * PI * 8
+    return Vector3.new(cos(a) * r, hgt + (k - 0.5) * rad * 2.5, sin(a) * r)
+end
+
+L["Petal"] = function(i, n, ts, sp, rad, hgt)
+    local t = (i / n) * TAU
+    local r = rad * (0.55 + 0.45 * cos(4 * t + ts))
+    return Vector3.new(cos(t) * r, hgt + rad * 0.4 + sin(t * 3) * 1.2, sin(t) * r)
+end
+
+L["Spiral staircase"] = function(i, n, ts, sp, rad, hgt)
+    local k = i / n
+    local a = k * PI * 6 + sp * 0.5
+    return Vector3.new(cos(a) * rad * 0.6, hgt + k * rad * 2.2, sin(a) * rad * 0.6)
+end
+
+L["MÃ¶bius"] = function(i, n, ts, sp, rad, hgt)
+    local u = (i / n) * TAU + sp
+    local v = i * GOLDEN
+    local x = (rad + rad * 0.35 * cos(v / 2)) * cos(u)
+    local y = rad * 0.35 * sin(v / 2)
+    local z = (rad + rad * 0.35 * cos(v / 2)) * sin(u)
+    return Vector3.new(x, hgt + rad * 0.8 + y, z)
+end
+
+L["Helix sphere"] = function(i, n, ts, sp, rad, hgt)
+    local k = i / n
+    local phi = k * PI * 12
+    local theta = k * PI * 6 + sp
+    return Vector3.new(
+        sin(theta) * cos(phi) * rad,
+        hgt + rad + cos(theta) * rad,
+        sin(theta) * sin(phi) * rad
+    )
+end
+
+L["Vortex"] = function(i, n, ts, sp, rad, hgt)
+    local k = i / n
+    local a = k * TAU + sp * (1 + k)
+    local r = rad * (1 - 0.6 * k)
+    return Vector3.new(cos(a) * r, hgt + sin(k * 20 + ts) * 2, sin(a) * r)
+end
+
+L["Gyroscope"] = function(i, n, ts, sp, rad, hgt)
+    local k = i / n
+    local a = k * TAU + sp
+    local b = k * TAU * 2 + sp * 0.7
+    return Vector3.new(
+        cos(a) * cos(b) * rad * 0.7,
+        hgt + rad + sin(a) * rad * 0.7,
+        sin(b) * cos(a) * rad * 0.7
+    )
+end
+
+L["Crown"] = function(i, n, ts, sp, rad, hgt)
+    local k = i / n
+    local a = k * TAU
+    local spike = 0.5 + 0.5 * abs(sin(k * PI * 8))
+    return Vector3.new(cos(a) * rad, hgt + rad * 0.4 + spike * rad * 0.6, sin(a) * rad)
+end
+
+L["Diamond lattice"] = function(i, n, ts, sp, rad, hgt)
+    local k = i / n
+    local layer = floor(k * 6)
+    local f = (k * 6) % 1
+    local size = rad * (1 - abs(layer - 3) / 3)
+    local a = f * TAU
+    return Vector3.new(cos(a) * size * 0.8, hgt + (layer / 5) * rad * 2, sin(a) * size * 0.8)
+end
+
+L["Trefoil knot"] = function(i, n, ts, sp, rad, hgt)
+    local t = (i / n) * TAU + sp
+    local x = sin(t) + 2 * sin(2 * t)
+    local y = cos(t) - 2 * cos(2 * t)
+    local z = -sin(3 * t)
+    return Vector3.new(x * rad / 3, hgt + rad + y * rad / 3, z * rad / 3)
+end
+
+L["Bouncing ball"] = function(i, n, ts, sp, rad, hgt)
+    local a = (i / n) * TAU
+    local bounce = abs(sin(sp * 2 + i)) * rad
+    return Vector3.new(cos(a) * rad, hgt + bounce, sin(a) * rad)
+end
+
+L["Wave tunnel"] = function(i, n, ts, sp, rad, hgt)
+    local k = i / n
+    local a = k * TAU + sp * 0.5
+    local r = rad * (0.6 + 0.4 * sin(k * PI * 6 + sp))
+    return Vector3.new(cos(a) * r, hgt + (k - 0.5) * rad * 2, sin(a) * r)
+end
+
+L["Spiral galaxy"] = function(i, n, ts, sp, rad, hgt)
+    local k = i / n
+    local arm = i % 4
+    local r = rad * (0.1 + k)
+    local a = arm * TAU / 4 + k * PI * 4 + sp * 0.4
+    return Vector3.new(cos(a) * r, hgt + sin(k * 15) * 0.8, sin(a) * r)
+end
+
+L["Ribbon"] = function(i, n, ts, sp, rad, hgt)
+    local k = i / n
+    local a = k * TAU * 2 + sp
+    local w = sin(k * PI * 4) * rad * 0.4
+    return Vector3.new(cos(a) * rad, hgt + w, sin(a) * rad)
+end
+
+L["Cage"] = function(i, n, ts, sp, rad, hgt)
+    local k = i / n
+    local face = i % 6
+    local f = (k * 6) % 1
+    local a = f * TAU + sp * 0.3
+    local r = rad * (0.5 + 0.5 * abs(cos(f * PI)))
+    local x, y, z = 0, 0, 0
+    if face == 0 then x = rad elseif face == 1 then x = -rad
+    elseif face == 2 then y = rad elseif face == 3 then y = -rad
+    elseif face == 4 then z = rad else z = -rad end
+    return Vector3.new(x + cos(a) * r * 0.3, hgt + rad + y + sin(a) * r * 0.3, z + sin(a) * r * 0.3)
+end
+
+L["Dome"] = function(i, n, ts, sp, rad, hgt)
+    local k = i / n
+    local phi = k * PI * 0.5
+    local theta = k * TAU * 4 + sp
+    return Vector3.new(sin(phi) * cos(theta) * rad, hgt + cos(phi) * rad, sin(phi) * sin(theta) * rad)
+end
+
+L["Spiral sphere"] = function(i, n, ts, sp, rad, hgt)
+    local k = i / n
+    local phi = k * PI
+    local theta = k * PI * 10 + sp
+    return Vector3.new(
+        sin(phi) * cos(theta) * rad,
+        hgt + rad + cos(phi) * rad,
+        sin(phi) * sin(theta) * rad
+    )
+end
+
+L["Arch"] = function(i, n, ts, sp, rad, hgt)
+    local k = i / n
+    local a = k * PI + sp * 0.2
+    return Vector3.new(cos(a) * rad, hgt + sin(a) * rad, 0)
+end
+
+L["Double helix"] = function(i, n, ts, sp, rad, hgt)
+    local strand = i % 2
+    local k = i / n
+    local a = k * PI * 8 + sp + strand * PI
+    local r = rad * 0.4
+    return Vector3.new(cos(a) * r, hgt + (k - 0.5) * rad * 3, sin(a) * r)
+end
+
+L["Coil"] = function(i, n, ts, sp, rad, hgt)
+    local k = i / n
+    local a = k * PI * 12 + sp
+    local r = rad * 0.5
+    return Vector3.new(cos(a) * r, hgt + (k - 0.5) * rad * 2, sin(a) * r)
+end
+
+--// WORLD patterns
+local W = {}
+local hist, lastHist = {}, nil
+W["Snake / dragon"] = function(i, n, ts, sp, rad, hgt, centre)
+    local step = max(floor(rad / 6), 1)
+    local idx = i * step
+    local p = hist[max(#hist - idx, 1)] or centre
+    return p + Vector3.new(cos(i * 0.5) * 2, hgt * 0.3 + sin(i * 0.4 + ts * 4) * 1.5, sin(i * 0.5) * 2)
+end
+
+--// SPECIAL modes (handled in main loop)
+local SPECIAL = { "Chaos", "Fling away", "Freeze", "Repel", "Attract", "Text" }
+
+--// ================================================================ CUSTOM SHAPES (JSON)
+local customShapes, customNames, compileCache = {}, {}, {}
+local function compileCustom(def)
+    if compileCache[def.name] then return compileCache[def.name] end
+    local src = "return function(i, n, ts, sp, rad, hgt, c)\n" .. def.code .. "\nend"
+    local chunk, err = loadstring(src, "=PhyperCustom_" .. def.name)
+    if not chunk then notify("Custom", "Compile error: " .. tostring(err), "error") return nil end
+    local ok, fn = pcall(chunk)
+    if not ok or type(fn) ~= "function" then notify("Custom", "Build failed: " .. def.name, "error") return nil end
+    compileCache[def.name] = fn
+    return fn
+end
+local function registerCustom(def, silent)
+    if type(def) ~= "table" or type(def.name) ~= "string" or type(def.code) ~= "string" then
+        if not silent then notify("Custom", "Invalid definition.", "error") end
+        return false
+    end
+    def.type = (def.type == "world") and "world" or "local"
+    local fn = compileCustom(def)
+    if not fn then return false end
+    if not customShapes[def.name] then table.insert(customNames, def.name) end
+    customShapes[def.name] = { type = def.type, fn = fn, raw = def }
+    if not silent then notify("Custom", "Registered '" .. def.name .. "'.", "success") end
+    return true
+end
+local function exportAll()
+    local out = {}
+    for name in pairs(L) do
+        table.insert(out, { name = name, type = "local",
+            code = "return Vector3.new(cos(i*0.5+sp)*rad, hgt, sin(i*0.5+sp)*rad)" })
+    end
+    for name, def in pairs(customShapes) do
+        table.insert(out, { name = name, type = def.type, code = def.raw.code })
+    end
+    table.sort(out, function(a, b) return a.name < b.name end)
+    return HttpService:JSONEncode(out)
+end
+local function importJSON(str)
+    local ok, data = pcall(HttpService.JSONDecode, HttpService, str)
+    if not ok or type(data) ~= "table" then notify("Import", "Invalid JSON.", "error") return 0 end
+    local count = 0
+    for _, def in ipairs(data) do if registerCustom(def, true) then count = count + 1 end end
+    notify("Import", "Imported " .. count .. " shape(s).", count > 0 and "success" or "warning")
+    return count
+end
+local function rebuildModeList()
+    local names = {}
+    for name in pairs(L) do table.insert(names, name) end
+    for name in pairs(W) do table.insert(names, name) end
+    for _, name in ipairs(customNames) do table.insert(names, name) end
+    for _, n in ipairs(SPECIAL) do table.insert(names, n) end
+    table.sort(names)
+    return names
+end
+
+--// ================================================================ HIGHLIGHT
+local highlightFolder, highlightPool = nil, {}
+local MAX_HIGHLIGHTS = 250
+local function ensureHighlightFolder()
+    if highlightFolder and highlightFolder.Parent then return highlightFolder end
+    highlightFolder = Instance.new("Folder")
+    highlightFolder.Name = "PhyperHighlights"
+    highlightFolder.Parent = workspace
+    return highlightFolder
+end
+local function applyHighlight(part, accent)
+    if not part or not part.Parent then return end
+    local h = highlightPool[part]
+    if not h or not h.Parent then
+        if #highlightPool >= MAX_HIGHLIGHTS then return end
+        h = Instance.new("Highlight")
+        h.Name = "PhyperHL"
+        h.FillColor = accent or Color3.fromRGB(0, 170, 255)
+        h.FillTransparency = 0.55
+        h.OutlineColor = Color3.new(1, 1, 1)
+        h.OutlineTransparency = 0
+        h.Adornee = part
+        h.Parent = ensureHighlightFolder()
+        highlightPool[part] = h
+    end
+end
+local function clearHighlights()
+    for part, h in pairs(highlightPool) do
+        if h and h.Parent then h:Destroy() end
+        highlightPool[part] = nil
+    end
+end
+
+--// ================================================================ UI
+Chaos:AddSection("Which parts")
+Chaos:AddSlider({ Name = "Max distance from me", Min = 20, Max = 2000, Default = 300, Increment = 10, Suffix = " studs", Flag = "scope_dist" })
+Chaos:AddToggle({ Name = "Skip characters / NPCs", Default = true, Flag = "skip_humanoids" })
+Chaos:AddToggle({ Name = "Claim network ownership", Default = true, Flag = "claim" })
+Chaos:AddToggle({ Name = "Make parts non-collidable", Default = false, Flag = "nocollide" })
+Chaos:AddToggle({ Name = "Highlight affected parts", Default = false, Flag = "highlight" })
+local lblParts = Chaos:AddLabel("Unanchored parts in range: ...")
+
+Chaos:AddSection("Pattern")
+Chaos:AddToggle({ Name = "Enable", Default = false, Flag = "chaos" })
+Chaos:AddDropdown({ Name = "Mode", Options = rebuildModeList(), Default = "Orbit", Flag = "chaos_mode" })
+Chaos:AddToggle({ Name = "Auto-cycle through the shapes", Default = false, Flag = "cycle" })
+Chaos:AddSlider({ Name = "Seconds per shape", Min = 3, Max = 60, Default = 10, Increment = 1, Suffix = "s", Flag = "cycle_sec" })
+Chaos:AddToggle({ Name = "Reverse direction", Default = false, Flag = "reverse" })
+local lblMode = Chaos:AddLabel("Mode: -")
+
+Chaos:AddSection("Shape controls")
+Chaos:AddSlider({ Name = "Strength / speed", Min = 1, Max = 100, Default = 25, Increment = 1, Flag = "chaos_str" })
+Chaos:AddSlider({ Name = "Size (radius)", Min = 3, Max = 120, Default = 14, Increment = 1, Suffix = " studs", Flag = "chaos_radius" })
+Chaos:AddSlider({ Name = "Height", Min = -10, Max = 80, Default = 6, Increment = 1, Suffix = " studs", Flag = "chaos_height" })
+Chaos:AddSlider({ Name = "Snappiness", Min = 2, Max = 40, Default = 12, Increment = 1, Flag = "chaos_gain" })
+Chaos:AddSlider({ Name = "Max part speed", Min = 50, Max = 500, Default = 220, Increment = 10, Flag = "chaos_maxv" })
+Chaos:AddSlider({ Name = "Spin amount", Min = 0, Max = 30, Default = 8, Increment = 1, Flag = "chaos_spinamt" })
+Chaos:AddToggle({ Name = "Spin the parts", Default = true, Flag = "chaos_spin" })
+Chaos:AddToggle({ Name = "Keep parts out of the void", Default = true, Flag = "chaos_rescue" })
+
+Chaos:AddSection("Text mode (parts form letters)")
+Chaos:AddTextArea({ Name = "Text to form", Default = "HELLO", Placeholder = "Type text to spell with parts...", Flag = "text_value", MinHeight = 40, MaxHeight = 90 })
+Chaos:AddSlider({ Name = "Letter width", Min = 4, Max = 40, Default = 12, Increment = 1, Suffix = " studs", Flag = "text_charw" })
+Chaos:AddSlider({ Name = "Letter gap", Min = 0, Max = 20, Default = 3, Increment = 1, Suffix = " studs", Flag = "text_gap" })
+Chaos:AddSlider({ Name = "Text height (vertical offset)", Min = -10, Max = 60, Default = 8, Increment = 1, Suffix = " studs", Flag = "text_height" })
+Chaos:AddToggle({ Name = "Animate letter strokes (pulse)", Default = false, Flag = "text_pulse" })
+local lblTextInfo = Chaos:AddLabel("Text: - | Parts used: -")
+
+Chaos:AddSection("Centre of the shape")
+Chaos:AddDropdown({ Name = "Centre on", Options = { "Me", "Where I'm pointing", "Locked spot", "Camera" }, Default = "Me", Flag = "centre_mode" })
+local lockedSpot
+Chaos:AddButton({ Name = "Lock the spot where I'm standing", Callback = function()
+    local me = root()
+    if me then lockedSpot = me.Position notify("Phyper", "Spot locked.", "success") end
+end })
+
+Chaos:AddSection("Quick actions")
+Chaos:AddButtonRow({
+    { Name = "Bring to me", Callback = function()
+        local me, n = root(), 0
+        if not me then return end
+        for i, b in ipairs(inScope()) do
+            pcall(function() b.CFrame = me.CFrame * CFrame.new(cos(i) * 4, 4 + (i % 5), sin(i) * 4) end)
+            n = n + 1
+        end
+        notify("Phyper", "Moved " .. n .. " part(s).", n > 0 and "success" or "warning")
+    end },
+    { Name = "Launch up", Callback = function()
+        for _, b in ipairs(inScope()) do pcall(function() b.AssemblyLinearVelocity = Vector3.new(0, 120, 0) end) end
+    end },
+    { Name = "Stop all", Callback = function()
+        for _, b in ipairs(inScope()) do
+            pcall(function() b.AssemblyLinearVelocity = Vector3.zero b.AssemblyAngularVelocity = Vector3.zero end)
+        end
+    end },
+    { Name = "Fire drag state", Callback = function()
+        local fired, skipped = 0, 0
+        for _, b in ipairs(inScope()) do
+            if b.Name == "Handle" then
+                skipped = skipped + 1
+            else
+                local ok = pcall(function()
+                    -- Try DragDetector.DragStart
+                    local dd = b:FindFirstChildOfClass("DragDetector")
+                    if dd then
+                        local cam = workspace.CurrentCamera
+                        local ray = cam.CFrame.LookVector * 1000
+                        firesignal(dd.DragStart, LocalPlayer, ray, cam.CFrame, b.CFrame, b, nil, false)
+                    end
+                end)
+                if ok then fired = fired + 1 end
+            end
+        end
+        notify("Drag state", "Fired " .. fired .. " part(s), skipped " .. skipped .. " 'Handle'.", fired > 0 and "success" or "info")
+    end },
+})
+
+--// custom shapes UI
+Custom:AddSection("Import / Export")
+Custom:AddParagraph("Format", "JSON array of { name, type, code }. type = 'local' | 'world'. code is a function body receiving (i, n, ts, sp, rad, hgt, c) returning Vector3.")
+Custom:AddTextArea({ Name = "Paste JSON here", Placeholder = '[{"name":"Ring","type":"local","code":"..."}]', Flag = "import_json", MinHeight = 60, MaxHeight = 140 })
+Custom:AddButtonRow({
+    { Name = "Import", Callback = function()
+        local s = flag("import_json", "")
+        if s == "" then notify("Import", "Box empty.", "warning") return end
+        importJSON(s)
+    end },
+    { Name = "Export all", Callback = function() setclipboard(exportAll()) notify("Export", "Copied.", "success") end },
+    { Name = "Clear customs", Callback = function()
+        for _, name in ipairs(customNames) do customShapes[name] = nil compileCache[name] = nil end
+        customNames = {}
+        notify("Custom", "Cleared.", "info")
+    end },
+})
+Custom:AddSection("Quick add")
+Custom:AddTextInput({ Name = "Name", Placeholder = "MyShape", Flag = "c_name" })
+Custom:AddDropdown({ Name = "Type", Options = { "local", "world" }, Default = "local", Flag = "c_type" })
+Custom:AddTextArea({ Name = "Code", Placeholder = "return Vector3.new(cos(i*0.5)*rad, hgt, sin(i*0.5)*rad)", Flag = "c_code", MinHeight = 50, MaxHeight = 120 })
+Custom:AddButton({ Name = "Add shape", Callback = function()
+    local name, code = flag("c_name", ""), flag("c_code", "")
+    if name == "" or code == "" then notify("Custom", "Name and code required.", "warning") return end
+    registerCustom({ name = name, type = flag("c_type", "local"), code = code })
+end })
+
+--// ---------------------------------------------------------------- upkeep
+refreshCache()
+Window:Every(0.5, function()
+    pcall(refreshCache)
+    lblParts:SetText("Unanchored parts in range: " .. #cache)
+end)
+
+Window:Connect(RunService.Heartbeat, function()
+    if flag("claim", true) then
+        pcall(function() LocalPlayer.ReplicationFocus = workspace end)
+        if sethiddenproperty then
+            pcall(sethiddenproperty, LocalPlayer, "SimulationRadius", math.huge)
+            pcall(sethiddenproperty, LocalPlayer, "MaxSimulationRadius", math.huge)
+        end
+    end
+    if flag("nocollide", false) then
+        for _, b in ipairs(cache) do
+            if b.Parent and b.CanCollide then pcall(function() b.CanCollide = false end) end
+        end
+    end
+    if flag("highlight", false) then
+        local accent = Window:GetColor("Accent")
+        for _, b in ipairs(cache) do if b.Parent then applyHighlight(b, accent) end end
+    elseif next(highlightPool) then
+        clearHighlights()
+    end
+    local me = root()
+    if me then
+        if not lastHist or (me.Position - lastHist).Magnitude > 1.2 then
+            lastHist = me.Position
+            table.insert(hist, me.Position)
+            if #hist > 600 then table.remove(hist, 1) end
+        end
+    end
+end)
+
+--// ---------------------------------------------------------------- main loop
+local rng = Random.new()
+local clock0 = os.clock()
+local lastBurst = 0
+local cycleModes = nil
+local textPtsCache, textPtsKey = nil, nil
+
+Window:Connect(RunService.Heartbeat, function()
+    if not flag("chaos", false) then return end
+    local me = root()
+    if not me then return end
+    local list = inScope()
+    local n = #list
+    if n == 0 then return end
+
+    if not cycleModes then cycleModes = rebuildModeList() end
+
+    local mode = flag("chaos_mode", "Orbit")
+    local t = os.clock() - clock0
+    if flag("cycle", false) then
+        mode = cycleModes[floor(t / flag("cycle_sec", 10)) % #cycleModes + 1]
+    end
+    lblMode:SetText("Mode: " .. mode)
+
+    local str, rad, hgt = flag("chaos_str", 25), flag("chaos_radius", 14), flag("chaos_height", 6)
+    local gain, maxv = flag("chaos_gain", 12), flag("chaos_maxv", 220)
+    local spin = flag("chaos_spin", true)
+    local spinAmt = flag("chaos_spinamt", 8)
+    local ts = t * (flag("reverse", false) and -1 or 1)
+    local sp = ts * (str / 10)
+
+    local cm = flag("centre_mode", "Me")
+    local centre = me.Position
+    if cm == "Where I'm pointing" then
+        local ok, hit = pcall(function() return LocalPlayer:GetMouse().Hit.Position end)
+        if ok and hit then centre = hit end
+    elseif cm == "Locked spot" and lockedSpot then
+        centre = lockedSpot
+    elseif cm == "Camera" then
+        local cam = workspace.CurrentCamera
+        if cam then centre = cam.CFrame.Position + cam.CFrame.LookVector * 30 end
+    end
+    local lookv = me.CFrame.LookVector
+    local frame = CFrame.new(centre) * CFrame.Angles(0, math.atan2(-lookv.X, -lookv.Z), 0)
+
+    -- ======================================================= TEXT MODE
+    if mode == "Text" then
+        local text = flag("text_value", "HELLO")
+        local charW = flag("text_charw", 12)
+        local gap = flag("text_gap", 3)
+        local textHgt = flag("text_height", 8)
+        local pulse = flag("text_pulse", false)
+        local key = text .. "|" .. n .. "|" .. charW .. "|" .. gap
+        if textPtsKey ~= key or not textPtsCache then
+            textPtsCache, _ = layoutString(text, n, charW, gap)
+            textPtsKey = key
+        end
+        local pts = textPtsCache
+        lblTextInfo:SetText("Text: " .. text .. " | Parts used: " .. min(#pts, n) .. "/" .. n)
+        local pulseAmt = pulse and (1 + 0.15 * sin(ts * 4)) or 1
+        for i, b in ipairs(list) do
+            pcall(function()
+                local p = pts[((i - 1) % #pts) + 1]
+                if p then
+                    local localPos = Vector3.new(p.x, textHgt + p.y * charW * pulseAmt, -rad)
+                    local target = frame:PointToWorldSpace(localPos)
+                    local v = (target - b.Position) * gain
+                    if v.Magnitude > maxv then v = v.Unit * maxv end
+                    b.AssemblyLinearVelocity = v
+                end
+            end)
+        end
+        return
+    end
+
+    -- ======================================================= NORMAL MODES
+    local customDef = customShapes[mode]
+    local lf, wf = L[mode], W[mode]
+    local customFn, customType = nil, nil
+    if customDef then customFn, customType = customDef.fn, customDef.type end
+
+    local burst = false
+    if mode == "Chaos" and os.clock() - lastBurst > 0.12 then lastBurst = os.clock() burst = true end
+    local void = voidY()
+
+    for i, b in ipairs(list) do
+        pcall(function()
+            if flag("chaos_rescue", true) and b.Position.Y < void then
+                b.CFrame = CFrame.new(centre + Vector3.new(0, 10, 0))
+                b.AssemblyLinearVelocity = Vector3.zero
+            end
+            local target
+            if lf then
+                target = frame:PointToWorldSpace(lf(i, n, ts, sp, rad, hgt))
+            elseif wf then
+                target = wf(i, n, ts, sp, rad, hgt, centre)
+            elseif customFn then
+                if customType == "world" then
+                    target = customFn(i, n, ts, sp, rad, hgt, centre)
+                else
+                    target = frame:PointToWorldSpace(customFn(i, n, ts, sp, rad, hgt, {}))
+                end
+            end
+            if target then
+                local v = (target - b.Position) * gain
+                if v.Magnitude > maxv then v = v.Unit * maxv end
+                b.AssemblyLinearVelocity = v
+            elseif mode == "Chaos" then
+                if burst then
+                    b.AssemblyLinearVelocity = Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(-0.2, 1), rng:NextNumber(-1, 1)) * str * 3
+                end
+            elseif mode == "Fling away" then
+                local away = b.Position - centre
+                if away.Magnitude < 0.5 then away = Vector3.new(rng:NextNumber(-1, 1), 0.5, rng:NextNumber(-1, 1)) end
+                b.AssemblyLinearVelocity = away.Unit * str * 4 + Vector3.new(0, str, 0)
+            elseif mode == "Repel" then
+                local away = b.Position - centre
+                if away.Magnitude < 1 then away = Vector3.new(0, 1, 0) end
+                b.AssemblyLinearVelocity = away.Unit * str * 6 / max(away.Magnitude / 10, 1)
+            elseif mode == "Attract" then
+                local toward = centre - b.Position
+                if toward.Magnitude < 1 then toward = Vector3.new(0, 0, 0) end
+                b.AssemblyLinearVelocity = toward.Unit * str * 6 / max(toward.Magnitude / 10, 1)
+            elseif mode == "Freeze" then
+                b.AssemblyLinearVelocity = Vector3.zero
+                b.AssemblyAngularVelocity = Vector3.zero
+            end
+            if spin and mode ~= "Freeze" and (burst or mode ~= "Chaos") then
+                b.AssemblyAngularVelocity = Vector3.new(spinAmt / 3, spinAmt / 2, spinAmt / 4)
+            end
+        end)
+    end
+end)
+
+Window:OnKill(function()
+    clearHighlights()
+    if highlightFolder and highlightFolder.Parent then highlightFolder:Destroy() end
+end)
+
+if Window.AddConfigTab then Window:AddConfigTab() end
+Window:Notify({ Title = "Phyper", Content = "Loaded.", Type = "success", Duration = 4 })
+Window:Notify({ Title = "Hey!", Content = "Thanks to the original makers of the source this was inspired on.", Type = "success", Duration = 4 })
